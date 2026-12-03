@@ -22,8 +22,8 @@ class Product extends Model
     protected $fillable = [
         'name', 'technology_category', 'product_form', 'description', 'main_function', 'how_it_works',
         'lead_engineer', 'person_in_charge', 'affiliation', 'start_date', 'end_date', 'development_status',
-        'tech_stack', 'hardware_components', 'haki_status', 'haki_type', 'haki_number', 'funding_source',
-        'asset_ownership',
+        'development_process', 'tech_stack', 'hardware_components', 'haki_status', 'haki_type', 'haki_number',
+        'funding_source', 'asset_ownership',
     ];
 
     protected function casts(): array

@@ -21,6 +21,7 @@ class SaveProductRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:20000'],
             'main_function' => ['nullable', 'string', 'max:20000'],
             'how_it_works' => ['nullable', 'string', 'max:20000'],
+            'development_process' => ['nullable', 'string', 'max:20000'],
             'lead_engineer' => ['nullable', 'string', 'max:255'],
             'person_in_charge' => ['nullable', 'string', 'max:255'],
             'affiliation' => ['nullable', 'string', 'max:255'],

@@ -17,6 +17,7 @@ class ProductApiTest extends TestCase
         $first = $this->postJson('/api/products', $this->identity([
             'name' => 'Sensor Ruangan',
             'technology_category' => 'IoT',
+            'development_process' => 'Riset kebutuhan, pembuatan prototipe, lalu uji coba sensor.',
             'team_members' => [['name' => 'Rani'], ['name' => 'Dimas']],
             'source_links' => ['https://github.com/team/sensor', 'https://example.com/source'],
             'demo_links' => ['https://example.com/demo', 'https://example.com/video'],
@@ -31,6 +32,7 @@ class ProductApiTest extends TestCase
             ->assertJsonCount(2, 'data.source_links')
             ->assertJsonCount(2, 'data.demo_links')
             ->assertJsonPath('data.tech_stack.languages.0', 'C++')
+            ->assertJsonPath('data.development_process', 'Riset kebutuhan, pembuatan prototipe, lalu uji coba sensor.')
             ->assertJsonPath('data.hardware_components.0.name', 'ESP32');
 
         $this->postJson('/api/products', $this->identity(['name' => 'Sensor Kamera']))->assertCreated();
