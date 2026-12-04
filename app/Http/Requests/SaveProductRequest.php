@@ -14,7 +14,7 @@ class SaveProductRequest extends FormRequest
 
         return [
             'name' => [...$presence, 'required', 'string', 'max:255'],
-            'technology_category' => [...$presence, 'required', Rule::in(Product::TECHNOLOGY_CATEGORIES)],
+            'technology_category' => [...$presence, 'required', Rule::exists('categories', 'name')],
             'product_form' => [...$presence, 'required', Rule::in(Product::PRODUCT_FORMS)],
             'development_status' => [...$presence, 'required', Rule::in(Product::DEVELOPMENT_STATUSES)],
             'haki_status' => [...$presence, 'required', Rule::in(Product::HAKI_STATUSES)],

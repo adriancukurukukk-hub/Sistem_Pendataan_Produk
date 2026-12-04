@@ -2,16 +2,19 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
 {
-    public const TECHNOLOGY_CATEGORIES = ['AI', 'Machine Learning', 'IoT', 'AIoT', 'Robotika'];
-
     public const PRODUCT_FORMS = ['Web', 'Mobile', 'Sistem Informasi', 'Perangkat/Robot', 'Lainnya'];
 
+    public const HARDWARE_FORM = 'Perangkat/Robot';
+
     public const DEVELOPMENT_STATUSES = ['Konsep', 'Prototipe', 'Uji Coba', 'Revisi', 'Belum Selesai', 'Selesai', 'Tidak Aktif'];
+
+    public const IN_DEVELOPMENT_STATUSES = ['Konsep', 'Prototipe', 'Uji Coba', 'Revisi', 'Belum Selesai'];
 
     public const HAKI_STATUSES = ['Belum Diajukan', 'Dalam Pengajuan', 'Terdaftar'];
 
@@ -34,6 +37,21 @@ class Product extends Model
             'tech_stack' => 'array',
             'hardware_components' => 'array',
         ];
+    }
+
+    public function scopeHardware(Builder $query): void
+    {
+        $query->where('product_form', self::HARDWARE_FORM);
+    }
+
+    public function scopeSoftware(Builder $query): void
+    {
+        $query->where('product_form', '!=', self::HARDWARE_FORM);
+    }
+
+    public function scopeInDevelopment(Builder $query): void
+    {
+        $query->whereIn('development_status', self::IN_DEVELOPMENT_STATUSES);
     }
 
     public function teamMembers(): HasMany

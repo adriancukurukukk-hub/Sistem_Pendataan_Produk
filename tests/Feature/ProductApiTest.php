@@ -49,6 +49,22 @@ class ProductApiTest extends TestCase
         ])->assertOk()->assertJsonCount(1, 'data.team_members')->assertJsonPath('data.team_members.0.name', 'Nina')
             ->assertJsonPath('data.source_links', [])->assertJsonPath('data.demo_links', ['https://example.com/new-demo']);
 
+        $this->patchJson("/api/products/{$id}", [
+            'main_function' => 'Mengolah data sensor.',
+            'how_it_works' => 'Sensor mengirim data ke aplikasi.',
+            'tech_stack' => [
+                'languages' => ['PHP'],
+                'frameworks' => ['Laravel'],
+                'tools' => ['Git'],
+            ],
+            'hardware_components' => [
+                ['name' => 'ESP32', 'description' => 'Mengirim data sensor melalui Wi-Fi.'],
+            ],
+        ])->assertOk()
+            ->assertJsonPath('data.main_function', 'Mengolah data sensor.')
+            ->assertJsonPath('data.tech_stack.languages.0', 'PHP')
+            ->assertJsonPath('data.hardware_components.0.description', 'Mengirim data sensor melalui Wi-Fi.');
+
         $this->deleteJson("/api/products/{$id}")->assertNoContent();
         $this->get("/api/products/{$id}")->assertNotFound()->assertJsonStructure(['message']);
         $this->assertDatabaseMissing('product_team_members', ['product_id' => $id]);

@@ -17,9 +17,11 @@ class ListProductsRequest extends FormRequest
     {
         return [
             'search' => ['nullable', 'string', 'max:255'],
-            'technology_category' => [Rule::in(Product::TECHNOLOGY_CATEGORIES)],
+            'technology_category' => [Rule::exists('categories', 'name')],
             'product_form' => [Rule::in(Product::PRODUCT_FORMS)],
             'development_status' => [Rule::in(Product::DEVELOPMENT_STATUSES)],
+            'product_type' => [Rule::in(['hardware', 'software'])],
+            'in_development' => ['boolean'],
             'haki_status' => [Rule::in(Product::HAKI_STATUSES)],
             'funding_source' => [Rule::in(Product::FUNDING_SOURCES)],
             'asset_ownership' => [Rule::in(Product::ASSET_OWNERSHIPS)],
