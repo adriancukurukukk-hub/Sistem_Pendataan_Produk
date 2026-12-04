@@ -18,8 +18,18 @@ class ProductController extends Controller
     {
         $filters = $request->validated();
         $query = Product::with(['teamMembers', 'links', 'documents']);
-        foreach (Arr::except($filters, ['search', 'page', 'per_page']) as $field => $value) {
+        foreach (Arr::except($filters, ['search', 'page', 'per_page', 'product_type', 'in_development']) as $field => $value) {
             $query->where($field, $value);
+        }
+
+        match ($filters['product_type'] ?? null) {
+            'hardware' => $query->hardware(),
+            'software' => $query->software(),
+            default => null,
+        };
+
+        if ($request->boolean('in_development')) {
+            $query->inDevelopment();
         }
 
         if (filled($filters['search'] ?? null)) {
