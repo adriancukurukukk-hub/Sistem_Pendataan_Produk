@@ -23,7 +23,6 @@ class PagesTest extends TestCase
         $this->get('/produk')->assertSee('aria-current="page"', false)->assertSee('Tambah Produk');
         $this->get('/kategori')->assertSee('Tambah Kategori');
     }
-
     public function test_tech_stack_page_displays_product_technology_columns(): void
     {
         $this->get('/Techstack')->assertOk()

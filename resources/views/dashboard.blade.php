@@ -2,6 +2,7 @@
 
 @section('title', 'Dashboard')
 @section('heading', 'Dashboard')
+@section('page-class', 'page-dashboard')
 
 @section('content')
   <section class="hero">

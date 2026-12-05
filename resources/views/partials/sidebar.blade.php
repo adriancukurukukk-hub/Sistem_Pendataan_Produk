@@ -11,10 +11,11 @@
 
     <a href="{{ route('pages.product.identity') }}" @class(['active' => request()->routeIs('pages.product.identity')]) @if(request()->routeIs('pages.product.identity')) aria-current="page" @endif><x-icon name="tag" /> Identitas produk</a>
 
-    <a href="{{ route('pages.Techstack') }}" @class(['active' => request()->routeIs('pages.Techstack')]) @if(request()->routeIs('pages.Techstack')) aria-current="page" @endif><x-icon name="code" /> Techstack</a>
+    <a href="{{ route('pages.techstack') }}" @class(['active' => request()->routeIs('pages.techstack')]) @if(request()->routeIs('pages.techstack')) aria-current="page" @endif><x-icon name="code" /> Techstack</a>
     
-     <a href="{{ route('pages.Legality') }}" @class(['active' => request()->routeIs('pages.Legality')]) @if(request()->routeIs('pages.Legality')) aria-current="page" @endif><x-icon name="code" /> Legalitas</a>
+     <a href="{{ route('pages.legalitas') }}" @class(['active' => request()->routeIs('pages.legalitas')]) @if(request()->routeIs('pages.legalitas')) aria-current="page" @endif><x-icon name="code" /> Legalitas</a>
 
+     
   </nav>
   <div class="side-card"><b>Tips cepat</b>Klik kartu statistik atau grafik di dashboard untuk langsung membuka daftar produk yang sudah terfilter.</div>
 </aside>

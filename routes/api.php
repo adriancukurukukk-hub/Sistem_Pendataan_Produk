@@ -16,11 +16,20 @@ Route::apiResource('categories', CategoryController::class);
 
 Route::apiResource('products', ProductController::class);
 
-Route::apiResource('products/{product}/identity', IdentityController::class);
+Route::get('products/{product}/identity', [IdentityController::class, 'show'])
+    ->name('products.identity.show');
+Route::patch('products/{product}/identity', [IdentityController::class, 'update'])
+    ->name('products.identity.update');
 
-Route::apiResource('products/{product}/techstack', TechstackController::class);
+Route::get('products/{product}/techstack', [TechstackController::class, 'show'])
+    ->name('products.techstack.show');
+Route::patch('products/{product}/techstack', [TechstackController::class, 'update'])
+    ->name('products.techstack.update');
 
-Route::apiResource('products/{product}/legality', LegalityController::class);
+Route::get('products/{product}/legality', [LegalityController::class, 'show'])
+    ->name('products.legality.show');
+Route::patch('products/{product}/legality', [LegalityController::class, 'update'])
+    ->name('products.legality.update');
 
 Route::prefix('products/{product}/documents/{kind}')
     ->whereNumber('product')

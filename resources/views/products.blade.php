@@ -4,6 +4,7 @@
 
 @section('title', 'Data Produk')
 @section('heading', 'Data Produk')
+@section('page-class', 'page-products')
 
 @section('content')
   <section class="card" id="produk">

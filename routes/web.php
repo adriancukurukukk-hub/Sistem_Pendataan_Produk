@@ -1,10 +1,30 @@
+
 <?php
 
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'dashboard')->name('pages.dashboard');
-Route::view('/produk', 'products')->name('pages.products');
-Route::view('/kategori', 'categories')->name('pages.categories');
-Route::view('/identitas', 'identitasproduk')->name('pages.product.identity');
-Route::view('/Techstack', 'partials.techstack')->name('pages.Techstack');
-Route::view('/Legalitas', 'partials.legalitas')->name('pages.Legality');
+// Dashboard
+Route::view('/', 'dashboard')
+    ->name('pages.dashboard');
+
+// Data Produk
+Route::view('/produk', 'products')
+    ->name('pages.products');
+
+// Kategori
+Route::view('/kategori', 'categories')
+    ->name('pages.categories');
+
+// Identitas Produk
+Route::view('/identitas', 'identitasproduk')
+    ->name('pages.product.identity');
+
+// Techstack
+Route::view('/techstack', 'partials.techstack')
+    ->name('pages.techstack');
+Route::view('/Techstack', 'partials.techstack');
+
+// Legalitas
+Route::view('/legalitas', 'partials.legalitas')
+    ->name('pages.legalitas');
+Route::view('/Legalitas', 'partials.legalitas');

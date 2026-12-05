@@ -3,6 +3,7 @@
 
 @section('title', 'Legalitas')
 @section('heading', 'Legalitas')
+@section('page-class', 'page-legalitas')
 
 @section('content')
   <section class="card">

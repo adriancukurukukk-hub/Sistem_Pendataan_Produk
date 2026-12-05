@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>@yield('title') | AI Center UCIC</title>
 @verbatim
+<meta name="view-transition" content="same-origin">
 <style>
 :root{--primary:#1853a3;--primary-dark:#10417f;--yellow:#f1c740;--white:#fff;--bg:#f3f6fb;--text:#1d2b3f;--muted:#6b7a90;--border:#e1e8f2;--tint:#eaf1fb;--danger:#c0392b}
+@view-transition{navigation:auto}
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:Arial,sans-serif;background:var(--bg);color:var(--text)}
 button,input,select,textarea{font-family:inherit}
@@ -24,7 +26,11 @@ button,input,select,textarea{font-family:inherit}
 .side-card{margin-top:auto;background:var(--primary);color:#fff;border-radius:12px;padding:16px;font-size:12px;line-height:1.5}
 .side-card b{display:block;color:var(--yellow);font-size:13px;margin-bottom:4px}
 
-.main{margin-left:245px;padding:26px 35px}
+.main{margin-left:245px;padding:26px 35px;animation:page-enter .35s ease-out both}
+@keyframes page-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+::view-transition-old(root){animation:page-leave .16s ease-in both}
+::view-transition-new(root){animation:page-enter .3s ease-out both}
+@keyframes page-leave{to{opacity:0;transform:translateY(-5px)}}
 .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;gap:15px}
 .topbar h2{color:var(--primary);font-size:22px}
 .clock{font-size:13px;color:var(--muted);margin-top:6px}
@@ -139,6 +145,23 @@ a.category:hover{background:#dbe7f7}
 .empty .icon{display:block;width:28px;height:28px;margin:0 auto 10px;color:#a9b6c9}
 .footer{text-align:center;margin-top:28px;color:var(--muted);font-size:11px}
 
+/* Page-specific layouts use the shared blue, yellow, and neutral palette. */
+.page-dashboard .hero{box-shadow:0 12px 28px rgba(24,83,163,.16)}
+.page-products .card{border-top:5px solid var(--yellow);box-shadow:0 8px 24px rgba(16,40,80,.06)}
+.page-products .content-header{padding-bottom:16px;border-bottom:1px solid var(--border)}
+.page-products th{background:#fdf7df}
+.page-categories .card{border-top:5px solid var(--primary);background:linear-gradient(180deg,var(--tint) 0, var(--white) 150px)}
+.page-categories .content-header{padding:10px 12px 18px;border-bottom:1px solid var(--border)}
+.page-categories .category{background:#fdf3cc;color:#6b5200}
+.page-identity .card{border-left:5px solid var(--primary);padding-left:20px}
+.page-identity .content-header{background:var(--tint);padding:16px;border-radius:10px}
+.page-techstack .card{border-top:5px solid var(--primary-dark);box-shadow:0 8px 24px rgba(16,40,80,.06)}
+.page-techstack .content-header{padding:8px 10px 16px;border-bottom:2px solid var(--tint)}
+.page-techstack .category{border-radius:4px;background:var(--tint)}
+.page-legalitas .card{border-top:5px solid var(--yellow);background:linear-gradient(180deg,#fdf9e8 0,var(--white) 155px)}
+.page-legalitas .content-header{padding:10px 12px 18px;border-bottom:1px solid #f1e4b2}
+.page-legalitas th:nth-child(2){background:#fdf3cc}
+
 /* PAGINATION */
 .pager{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px;font-size:12px;color:var(--muted)}
 .pager:empty{display:none}
@@ -191,7 +214,7 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
 .modal-body.form-grid{grid-template-columns:1fr}
 .pager{justify-content:center}
 }
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}::view-transition-old(root),::view-transition-new(root){animation:none!important}}
 </style>
 @endverbatim
 </head>
@@ -200,7 +223,7 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
 @include('partials.icons')
 @include('partials.sidebar')
 
-<main class="main">
+<main class="main @yield('page-class')">
   <header class="topbar">
     <div>
       <h2>@yield('heading')</h2>

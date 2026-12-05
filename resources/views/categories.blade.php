@@ -2,6 +2,7 @@
 
 @section('title', 'Kategori')
 @section('heading', 'Kategori')
+@section('page-class', 'page-categories')
 
 @section('content')
   <section class="card" id="kategori">
