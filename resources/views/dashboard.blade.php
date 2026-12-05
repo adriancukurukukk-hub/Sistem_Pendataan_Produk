@@ -12,11 +12,10 @@
       <a class="btn btn-yellow" href="{{ route('pages.products', ['add' => 1]) }}"><x-icon name="plus" /> Tambah produk</a>
       <a class="btn btn-ghost" href="{{ route('pages.products') }}">Lihat data produk <x-icon name="arrow-right" /></a>
     </div>
-    <svg class="circuit" viewBox="0 0 400 190" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+    <svg class="circuit" viewBox="0 0 400 190" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
       <path class="c-yellow" d="M60 70H250M120 70L170 120H300"/>
       <path class="c-yellow flow" style="stroke:#fff" d="M60 70H250M120 70L170 120H300"/>
       <path class="c-white" d="M40 150H130L165 175H280"/>
-      <path class="c-white flow b" style="stroke:var(--yellow)" d="M40 150H130L165 175H280"/>
       <circle class="node-y node-pulse" cx="60" cy="70" r="13"/>
       <circle class="node-w" cx="270" cy="70" r="12" style="stroke:var(--yellow)"/>
       <circle class="node-y" cx="320" cy="120" r="14"/>

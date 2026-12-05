@@ -56,10 +56,11 @@ button,input,select,textarea{font-family:inherit}
 
 /* HERO */
 .hero{position:relative;overflow:hidden;background:var(--primary);color:#fff;border-radius:16px;padding:32px 34px;margin-bottom:24px;min-height:190px}
-.hero h1{font-size:28px;line-height:1.25;max-width:520px}
-.hero p{margin:10px 0 22px;font-size:14px;line-height:1.6;max-width:480px;color:#dbe7f7}
+.hero h1,.hero p{position:relative;z-index:1;max-width:calc(50% - 18px)}
+.hero h1{font-size:28px;line-height:1.25}
+.hero p{margin:10px 0 22px;font-size:14px;line-height:1.6;color:#dbe7f7}
 .hero-actions{display:flex;gap:10px;flex-wrap:wrap;position:relative;z-index:2}
-.circuit{position:absolute;right:0;top:0;height:100%;width:52%;pointer-events:none}
+.circuit{position:absolute;right:0;top:0;height:100%;width:48%;transform:translateY(-12px);pointer-events:none}
 .circuit path{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
 .c-white{stroke:#fff;opacity:.9}.c-yellow{stroke:var(--yellow)}
 .circuit .flow{stroke-dasharray:14 520;animation:flow 4.5s linear infinite}
@@ -207,7 +208,7 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
 .menu{display:flex;gap:5px;overflow-x:auto}.menu a{white-space:nowrap;margin:0;padding:10px}
 .main{margin-left:0;padding:20px 15px}
 .user-profile{display:none}
-.hero{padding:24px 22px}.hero h1{font-size:23px}.circuit{opacity:.25;width:100%}
+.hero{padding:24px 22px}.hero h1,.hero p{max-width:100%}.hero h1{font-size:23px}.circuit{display:none}
 .stats{gap:10px}.stat-card{padding:15px}.stat-card h3{font-size:24px}
 .content-header{align-items:flex-start;flex-direction:column}
 .filters select{flex:1;width:auto;min-width:140px}
