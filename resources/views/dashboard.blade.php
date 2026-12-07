@@ -24,11 +24,36 @@
     </svg>
   </section>
 
-  <section class="stats">
-    <a class="stat-card" href="{{ route('pages.products') }}"><div class="stat-top"><p>Total Produk</p><div class="stat-icon"><x-icon name="package" /></div></div><h3 data-count="total">0</h3></a>
-    <a class="stat-card" href="{{ route('pages.products', ['product_type' => 'hardware']) }}"><div class="stat-top"><p>Perangkat Keras</p><div class="stat-icon"><x-icon name="cpu" /></div></div><h3 data-count="hardware">0</h3></a>
-    <a class="stat-card" href="{{ route('pages.products', ['product_type' => 'software']) }}"><div class="stat-top"><p>Perangkat Lunak</p><div class="stat-icon"><x-icon name="code" /></div></div><h3 data-count="software">0</h3></a>
-    <a class="stat-card" href="{{ route('pages.products', ['in_development' => 1]) }}"><div class="stat-top"><p>Dalam Pengembangan</p><div class="stat-icon"><x-icon name="clock" /></div></div><h3 data-count="in_development">0</h3></a>
+  <section class="stats" aria-label="Filter produk">
+    <button class="stat-card" type="button" data-product-filter="all" aria-pressed="true"><div class="stat-top"><p>Total Produk</p><div class="stat-icon"><x-icon name="package" /></div></div><h3 data-count="total">0</h3></button>
+    <button class="stat-card" type="button" data-product-filter="hardware" aria-pressed="false"><div class="stat-top"><p>Perangkat Keras</p><div class="stat-icon"><x-icon name="cpu" /></div></div><h3 data-count="hardware">0</h3></button>
+    <button class="stat-card" type="button" data-product-filter="software" aria-pressed="false"><div class="stat-top"><p>Perangkat Lunak</p><div class="stat-icon"><x-icon name="code" /></div></div><h3 data-count="software">0</h3></button>
+    <div class="stat-card-group status-filter-group" id="developmentStatusGroup">
+      <button class="stat-card" id="developmentStatusTrigger" type="button" data-product-filter="in_development" aria-pressed="false" aria-haspopup="true" aria-expanded="false" aria-controls="developmentStatusMenu"><div class="stat-top"><p>Status Pengembangan</p><div class="stat-icon"><x-icon name="clock" /></div></div><h3 data-count="in_development">0</h3></button>
+      <div class="status-dropdown" id="developmentStatusMenu" aria-label="Filter berdasarkan status pengembangan">
+        @foreach (['Belum Selesai', 'Selesai', 'Konsep', 'Revisi', 'Prototipe', 'Uji Coba', 'Tidak Aktif'] as $status)
+          @if (in_array($status, \App\Models\Product::DEVELOPMENT_STATUSES, true))
+            <button type="button" data-development-status="{{ $status }}" aria-pressed="false">
+              <span>{{ $status }}</span><span class="status-count" data-status-count="{{ $status }}">0</span>
+            </button>
+          @endif
+        @endforeach
+      </div>
+    </div>
+  </section>
+
+  <section class="card dashboard-products" id="dashboardProductsSection" aria-labelledby="dashboardProductTitle">
+    <div class="content-header">
+      <div><h3 id="dashboardProductTitle">Semua Produk</h3><p id="dashboardProductSummary">Memuat daftar produk...</p></div>
+      <a class="btn btn-light" href="{{ route('pages.products') }}">Kelola data produk <x-icon name="arrow-right" /></a>
+    </div>
+    <div class="table-wrapper loading" id="dashboardProductsWrap">
+      <table>
+        <thead><tr><th>No.</th><th>Gambar</th><th>Nama Produk</th><th>Kategori</th><th>Bentuk</th><th>Status</th></tr></thead>
+        <tbody id="dashboardProductTable"></tbody>
+      </table>
+      <div class="empty" id="dashboardProductEmpty">Memuat produk...</div>
+    </div>
   </section>
 
   <section class="grid2">
@@ -54,7 +79,16 @@
 @verbatim
 <script>
 const COLORS={'Konsep':'#b7cdee','Prototipe':'#8fb3e3','Uji Coba':'#f1c740','Revisi':'#f7dd8b','Belum Selesai':'#5b8dd0','Selesai':'#1853a3','Tidak Aktif':'#cbd5e1'};
+const DEVELOPMENT_STATUSES=Array.from(document.querySelectorAll('[data-development-status]'),button=>button.dataset.developmentStatus);
+const PRODUCT_FILTERS={
+  all:{title:'Semua Produk',description:'Seluruh produk yang tersedia.'},
+  hardware:{title:'Produk Perangkat Keras',description:'Produk dengan bentuk perangkat keras atau robot.'},
+  software:{title:'Produk Perangkat Lunak',description:'Produk berbentuk perangkat lunak.'},
+  in_development:{title:'Produk Dalam Pengembangan',description:'Produk yang masih dalam proses pengembangan.'}
+};
+const PRODUCT_STATUS_CLASS={'Selesai':'completed','Uji Coba':'testing','Revisi':'testing','Tidak Aktif':'inactive'};
 const shown={};
+let productRequest=0;
 
 function countUp(el,to){
   const from=shown[el.dataset.count]??0;shown[el.dataset.count]=to;
@@ -64,6 +98,9 @@ function countUp(el,to){
 
 function render(d){
   document.querySelectorAll('[data-count]').forEach(el=>countUp(el,d[el.dataset.count]));
+  document.querySelectorAll('[data-status-count]').forEach(el=>{
+    el.textContent=d.by_status[el.dataset.statusCount]??0;
+  });
 
   const entries=Object.entries(d.by_status),max=Math.max(1,...entries.map(([,n])=>n));
   $('bars').innerHTML=entries.map(([k,n])=>`<a class="bar-row" href="${APP.pages.products}?development_status=${encodeURIComponent(k)}"><span>${esc(k)}</span><span class="bar-track"><span class="bar-fill" style="display:block;background:${COLORS[k]||'#cbd5e1'}" data-w="${n/max*100}"></span></span><b>${n}</b></a>`).join('');
@@ -77,6 +114,105 @@ function render(d){
 
   $('activity').innerHTML=d.recent.length?d.recent.map(p=>`<li><div><b>${esc(p.name)}</b> ${p.development_status==='Selesai'?'selesai':'berstatus '+esc(p.development_status)}<small>PRD-${pad(p.id)} • ${esc(p.person_in_charge||'Belum ada penanggung jawab')} • ${fmtDate(p.updated_at)}</small></div></li>`).join(''):'<li><div>Belum ada produk. Tambahkan produk pertama Anda.</div></li>';
 }
+
+function renderDashboardProducts(products,filter){
+  const definition=PRODUCT_FILTERS[filter]||{title:`Status ${filter}`,description:`Produk dengan status ${filter}.`};
+  $('dashboardProductTitle').textContent=definition.title;
+  $('dashboardProductSummary').textContent=`${definition.description} Menampilkan ${products.length} produk.`;
+  $('dashboardProductTable').innerHTML=products.map((product,index)=>`<tr>
+    <td>${pad(index+1,2)}</td>
+    <td><div class="product-thumb">${product.image_url?`<img src="${esc(product.image_url)}" alt="Gambar ${esc(product.name)}" loading="lazy">`:icon('package')}</div></td>
+    <td><div class="product-name">${esc(product.name)}</div><div class="product-code">PRD-${pad(product.id)}</div></td>
+    <td><span class="category">${esc(product.technology_category)}</span></td>
+    <td>${esc(product.product_form)}</td>
+    <td><span class="status ${PRODUCT_STATUS_CLASS[product.development_status]||'prototype'}">${esc(product.development_status)}</span></td>
+  </tr>`).join('');
+  $('dashboardProductEmpty').hidden=products.length>0;
+  $('dashboardProductEmpty').innerHTML=icon('inbox')+'Belum ada produk pada pilihan ini.';
+}
+
+async function loadDashboardProducts(filter){
+  const mine=++productRequest;
+  const definition=PRODUCT_FILTERS[filter]||{title:`Status ${filter}`,description:`Produk dengan status ${filter}.`};
+  const wrapper=$('dashboardProductsWrap');
+  wrapper.classList.add('loading');
+  $('dashboardProductTitle').textContent=definition.title;
+  $('dashboardProductSummary').textContent='Memuat daftar produk...';
+  $('dashboardProductTable').innerHTML='';
+  $('dashboardProductEmpty').hidden=false;
+  $('dashboardProductEmpty').textContent='Memuat produk...';
+
+  try{
+    const products=[];
+    let page=1,lastPage=1;
+    do{
+      const query=new URLSearchParams({page,per_page:100});
+      if(filter==='hardware'||filter==='software')query.set('product_type',filter);
+      if(filter==='in_development')query.set('in_development','1');
+      if(DEVELOPMENT_STATUSES.includes(filter))query.set('development_status',filter);
+      const response=await api('/products?'+query.toString());
+      if(mine!==productRequest)return;
+      products.push(...response.data);
+      lastPage=response.meta.last_page;
+      page++;
+    }while(page<=lastPage);
+
+    if(mine===productRequest)renderDashboardProducts(products,filter);
+  }catch(error){
+    if(mine!==productRequest)return;
+    $('dashboardProductSummary').textContent='Daftar produk tidak dapat dimuat.';
+    $('dashboardProductEmpty').innerHTML=icon('alert')+'Gagal memuat produk.';
+    $('dashboardProductEmpty').hidden=false;
+    toast(error.message,'error');
+  }finally{
+    if(mine===productRequest)wrapper.classList.remove('loading');
+  }
+}
+
+function selectProductFilter(filter){
+  document.querySelectorAll('[data-product-filter]').forEach(button=>{
+    const selected=button.dataset.productFilter===filter
+      ||(DEVELOPMENT_STATUSES.includes(filter)&&button.dataset.productFilter==='in_development');
+    button.setAttribute('aria-pressed',String(selected));
+    const group=button.closest('.stat-card-group');
+    if(group)group.classList.toggle('is-selected',selected);
+  });
+  document.querySelectorAll('[data-development-status]').forEach(button=>{
+    button.setAttribute('aria-pressed',String(button.dataset.developmentStatus===filter));
+  });
+}
+
+document.querySelectorAll('[data-product-filter]').forEach(button=>{
+  button.addEventListener('click',()=>{
+    const filter=button.dataset.productFilter;
+    selectProductFilter(filter);
+    loadDashboardProducts(filter);
+  });
+});
+
+document.querySelectorAll('[data-development-status]').forEach(button=>{
+  button.addEventListener('click',()=>{
+    const status=button.dataset.developmentStatus;
+    selectProductFilter(status);
+    loadDashboardProducts(status);
+  });
+});
+
+const developmentStatusGroup=$('developmentStatusGroup');
+const developmentStatusTrigger=$('developmentStatusTrigger');
+const setDevelopmentStatusMenuExpanded=expanded=>{
+  developmentStatusTrigger.setAttribute('aria-expanded',String(expanded));
+};
+developmentStatusGroup.addEventListener('pointerenter',()=>setDevelopmentStatusMenuExpanded(true));
+developmentStatusGroup.addEventListener('pointerleave',()=>{
+  if(!developmentStatusGroup.contains(document.activeElement))setDevelopmentStatusMenuExpanded(false);
+});
+developmentStatusGroup.addEventListener('focusin',()=>setDevelopmentStatusMenuExpanded(true));
+developmentStatusGroup.addEventListener('focusout',event=>{
+  if(!developmentStatusGroup.contains(event.relatedTarget))setDevelopmentStatusMenuExpanded(false);
+});
+
+loadDashboardProducts('all');
 
 api('/dashboard').then(res=>render(res.data)).catch(err=>{
   toast(err.message,'error');

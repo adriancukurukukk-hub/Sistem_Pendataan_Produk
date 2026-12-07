@@ -158,6 +158,36 @@ class ProductApiTest extends TestCase
         $this->assertSame([], $disk->allFiles());
     }
 
+    public function test_product_images_can_be_uploaded_replaced_and_removed_with_product(): void
+    {
+        $disk = Storage::fake('public');
+        $created = $this->post('/api/products', $this->identity([
+            'image' => UploadedFile::fake()->image('product.png'),
+        ]))->assertCreated();
+        $id = $created->json('data.id');
+        $oldPath = $created->json('data.image_path');
+
+        $this->assertIsString($oldPath);
+        $disk->assertExists($oldPath);
+        $created->assertJsonPath('data.image_url', $disk->url($oldPath));
+
+        $updated = $this->post("/api/products/{$id}", [
+            '_method' => 'PATCH',
+            'image' => UploadedFile::fake()->image('replacement.png'),
+        ])->assertOk();
+        $newPath = $updated->json('data.image_path');
+
+        $this->assertNotSame($oldPath, $newPath);
+        $disk->assertMissing($oldPath);
+        $disk->assertExists($newPath);
+
+        $this->patchJson("/api/products/{$id}", ['description' => 'Tanpa mengganti gambar.'])
+            ->assertOk()->assertJsonPath('data.image_path', $newPath);
+
+        $this->deleteJson("/api/products/{$id}")->assertNoContent();
+        $disk->assertMissing($newPath);
+    }
+
     public function test_failed_document_write_rolls_back_product_and_removes_staged_files(): void
     {
         $disk = Storage::fake('local');

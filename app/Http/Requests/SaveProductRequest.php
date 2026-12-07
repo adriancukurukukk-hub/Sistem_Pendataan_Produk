@@ -18,6 +18,7 @@ class SaveProductRequest extends FormRequest
             'product_form' => [...$presence, 'required', Rule::in(Product::PRODUCT_FORMS)],
             'development_status' => [...$presence, 'required', Rule::in(Product::DEVELOPMENT_STATUSES)],
             'haki_status' => [...$presence, 'required', Rule::in(Product::HAKI_STATUSES)],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'description' => ['nullable', 'string', 'max:20000'],
             'main_function' => ['nullable', 'string', 'max:20000'],
             'how_it_works' => ['nullable', 'string', 'max:20000'],

@@ -36,6 +36,9 @@ class ProductSegmentsTest extends TestCase
         $this->getJson('/api/products?product_type=software')->assertOk()->assertJsonPath('meta.total', 2);
         $this->getJson('/api/products?in_development=1')->assertOk()->assertJsonPath('meta.total', 2);
         $this->getJson('/api/products?in_development=1&product_type=software')->assertOk()->assertJsonPath('meta.total', 1);
+        $this->getJson('/api/products?development_status=Prototipe')->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.development_status', 'Prototipe');
         $this->getJson('/api/products?product_type=other')->assertUnprocessable()->assertJsonValidationErrors('product_type');
     }
 

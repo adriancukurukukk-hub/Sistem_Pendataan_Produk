@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Models\ProductDocument;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 class ProductResource extends JsonResource
 {
@@ -12,6 +13,9 @@ class ProductResource extends JsonResource
     {
         return [
             ...$this->resource->attributesToArray(),
+            'image_url' => $this->image_path
+                ? Storage::disk('public')->url($this->image_path)
+                : null,
             'team_members' => $this->teamMembers->map->only(['id', 'name']),
             'source_links' => $this->links->where('kind', 'source')->pluck('url'),
             'demo_links' => $this->links->where('kind', 'demo')->pluck('url'),

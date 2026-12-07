@@ -30,7 +30,7 @@
     </div>
     <div class="table-wrapper" id="tableWrap">
       <table>
-        <thead><tr><th>No.</th><th>Nama Produk</th><th>Kategori</th><th>Bentuk</th><th>Penanggung Jawab</th><th>Status</th><th>Tanggal</th><th class="right">Aksi</th></tr></thead>
+        <thead><tr><th>No.</th><th>Gambar</th><th>Nama Produk</th><th>Kategori</th><th>Bentuk</th><th>Penanggung Jawab</th><th>Status</th><th>Tanggal</th><th class="right">Aksi</th></tr></thead>
         <tbody id="productTable"></tbody>
       </table>
       <div class="empty" id="emptyMessage" hidden></div>
@@ -45,6 +45,7 @@
     <div class="modal-head"><h3 id="productDlgTitle">Tambah produk</h3><button class="modal-x" type="button" data-close aria-label="Tutup"><x-icon name="x" /></button></div>
     <div class="modal-body form-grid">
       <div class="field full"><label for="fName">Nama produk <span class="req">*</span></label><input id="fName" name="name" required maxlength="255"></div>
+      <div class="field full"><label for="fImage">Gambar produk</label><input id="fImage" name="image" type="file" accept="image/jpeg,image/png,image/webp"><div class="hint">Format JPG, PNG, atau WebP. Maksimal 4 MB. Jika gambar lama tersedia, pilih gambar baru untuk menggantinya.</div><div id="currentImage" class="current-image" hidden></div></div>
       <div class="field"><label for="fCategory">Kategori <span class="req">*</span></label><select id="fCategory" name="technology_category" required></select><div class="hint" id="categoryHint" hidden>Belum ada kategori. <a href="{{ route('pages.categories') }}">Tambah kategori</a> terlebih dahulu.</div></div>
       <div class="field"><label for="fForm">Bentuk produk <span class="req">*</span></label><select id="fForm" name="product_form" required>@foreach (Product::PRODUCT_FORMS as $v)<option>{{ $v }}</option>@endforeach</select></div>
       <div class="field"><label for="fStatus">Status pengembangan <span class="req">*</span></label><select id="fStatus" name="development_status" required>@foreach (Product::DEVELOPMENT_STATUSES as $v)<option>{{ $v }}</option>@endforeach</select></div>
@@ -89,7 +90,7 @@ function query(){
 }
 
 function renderRows(meta){
-  $('productTable').innerHTML=rows.map((p,i)=>`<tr class="${p.id===flashId?'new':''}"><td>${pad(meta.from+i,2)}</td><td><div class="product-name">${esc(p.name)}</div><div class="product-code">PRD-${pad(p.id)}</div></td><td><span class="category">${esc(p.technology_category)}</span></td><td>${esc(p.product_form)}</td><td>${esc(p.person_in_charge||'-')}</td><td><span class="status ${STATUS_CLASS[p.development_status]||'prototype'}">${esc(p.development_status)}</span></td><td>${fmtDate(p.created_at)}</td><td><div class="row-actions"><button class="icon-btn" data-edit="${p.id}" title="Ubah ${esc(p.name)}" aria-label="Ubah ${esc(p.name)}" type="button">${icon('edit')}</button><button class="icon-btn del" data-del="${p.id}" title="Hapus ${esc(p.name)}" aria-label="Hapus ${esc(p.name)}" type="button">${icon('trash')}</button></div></td></tr>`).join('');
+  $('productTable').innerHTML=rows.map((p,i)=>`<tr class="${p.id===flashId?'new':''}"><td>${pad(meta.from+i,2)}</td><td><div class="product-thumb">${p.image_url?`<img src="${esc(p.image_url)}" alt="Gambar ${esc(p.name)}" loading="lazy">`:icon('package')}</div></td><td><div class="product-name">${esc(p.name)}</div><div class="product-code">PRD-${pad(p.id)}</div></td><td><span class="category">${esc(p.technology_category)}</span></td><td>${esc(p.product_form)}</td><td>${esc(p.person_in_charge||'-')}</td><td><span class="status ${STATUS_CLASS[p.development_status]||'prototype'}">${esc(p.development_status)}</span></td><td>${fmtDate(p.created_at)}</td><td><div class="row-actions"><button class="icon-btn" data-edit="${p.id}" title="Ubah ${esc(p.name)}" aria-label="Ubah ${esc(p.name)}" type="button">${icon('edit')}</button><button class="icon-btn del" data-del="${p.id}" title="Hapus ${esc(p.name)}" aria-label="Hapus ${esc(p.name)}" type="button">${icon('trash')}</button></div></td></tr>`).join('');
   flashId=null;
 }
 
@@ -124,6 +125,8 @@ function openForm(p){
   $('productDlgTitle').textContent=p?'Ubah produk':'Tambah produk';
   $('saveBtn').textContent=p?'Simpan perubahan':'Simpan produk';
   if(p)FIELDS.forEach(k=>{form.elements[k].value=p[k]??''});
+  $('currentImage').hidden=!p?.image_url;
+  $('currentImage').innerHTML=p?.image_url?`<img src="${esc(p.image_url)}" alt="Gambar ${esc(p.name)}"><span>Gambar saat ini akan dipakai jika tidak diganti.</span>`:'';
   dlg.showModal();$('fName').focus();
 }
 
@@ -136,7 +139,12 @@ form.addEventListener('submit',async e=>{
   e.preventDefault();clearErrors(form);
   const btn=$('saveBtn'),isEdit=editingId!==null;btn.disabled=true;
   try{
-    const res=await api(isEdit?'/products/'+editingId:'/products',{method:isEdit?'PATCH':'POST',body:formValues(form)});
+    const body=new FormData();
+    Object.entries(formValues(form)).forEach(([key,value])=>{if(key!=='image')body.append(key,value??'')});
+    const image=$('fImage').files[0];
+    if(image)body.append('image',image);
+    if(isEdit)body.append('_method','PATCH');
+    const res=await api(isEdit?'/products/'+editingId:'/products',{method:'POST',body});
     dlg.close();flashId=res.data.id;
     if(!isEdit)resetFilters();
     toast(isEdit?'Produk diperbarui':'Produk ditambahkan');
