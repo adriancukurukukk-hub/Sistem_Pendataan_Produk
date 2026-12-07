@@ -62,6 +62,7 @@ class ProductApiTest extends TestCase
             ],
         ])->assertOk()
             ->assertJsonPath('data.main_function', 'Mengolah data sensor.')
+            ->assertJsonPath('data.how_it_works', 'Sensor mengirim data ke aplikasi.')
             ->assertJsonPath('data.tech_stack.languages.0', 'PHP')
             ->assertJsonPath('data.hardware_components.0.description', 'Mengirim data sensor melalui Wi-Fi.');
 

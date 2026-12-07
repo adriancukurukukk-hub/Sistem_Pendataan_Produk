@@ -25,6 +25,18 @@ export const CATEGORY_DEFINITIONS = [
     fullName: 'Robotika & Otomasi',
     description: 'Platform robot bergerak otonom, navigasi LiDAR, dan aktuator industri presisi.',
   },
+  {
+    id: 'Software & Applications' as const,
+    name: 'Software & Applications',
+    fullName: 'Software & Applications',
+    description: 'Website, aplikasi, dan sistem informasi.',
+  },
+  {
+    id: 'Interactive Media & Games' as const,
+    name: 'Interactive Media & Games',
+    fullName: 'Interactive Media & Games',
+    description: 'Game edukasi dan media interaktif.',
+  },
 ];
 
 export const DEVELOPMENT_STATUS_META: Record<

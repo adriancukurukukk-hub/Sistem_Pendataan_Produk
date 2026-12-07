@@ -1,4 +1,10 @@
-export type ProductCategory = 'AI' | 'Machine Learning' | 'AIoT' | 'Robotika';
+export type ProductCategory =
+  | 'AI'
+  | 'Machine Learning'
+  | 'AIoT'
+  | 'Robotika'
+  | 'Software & Applications'
+  | 'Interactive Media & Games';
 
 export type DevelopmentStatus =
   | 'Concept'

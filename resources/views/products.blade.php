@@ -58,6 +58,7 @@
       <div class="field"><label for="fHakiNumber">Nomor HAKI</label><input id="fHakiNumber" name="haki_number" maxlength="255"></div>
       <div class="field"><label for="fFunding">Sumber pendanaan</label><select id="fFunding" name="funding_source"><option value="">-</option>@foreach (Product::FUNDING_SOURCES as $v)<option>{{ $v }}</option>@endforeach</select></div>
       <div class="field"><label for="fAsset">Kepemilikan aset</label><select id="fAsset" name="asset_ownership"><option value="">-</option>@foreach (Product::ASSET_OWNERSHIPS as $v)<option>{{ $v }}</option>@endforeach</select></div>
+      <div class="field full"><label for="fHowItWorks">Cara kerja produk</label><textarea id="fHowItWorks" name="how_it_works" maxlength="20000" placeholder="Jelaskan alur kerja produk, dari input hingga hasil yang diberikan."></textarea></div>
       <div class="field full"><label for="fDesc">Deskripsi</label><textarea id="fDesc" name="description" maxlength="20000"></textarea></div>
     </div>
     <div class="modal-foot">
@@ -71,7 +72,7 @@
 @push('scripts')
 @verbatim
 <script>
-const FIELDS=['name','technology_category','product_form','development_status','person_in_charge','lead_engineer','affiliation','start_date','end_date','haki_status','haki_type','haki_number','funding_source','asset_ownership','description'];
+const FIELDS=['name','technology_category','product_form','development_status','person_in_charge','lead_engineer','affiliation','start_date','end_date','haki_status','haki_type','haki_number','funding_source','asset_ownership','how_it_works','description'];
 const STATUS_CLASS={'Selesai':'completed','Uji Coba':'testing','Revisi':'testing','Tidak Aktif':'inactive'};
 const state={page:1,perPage:10,search:'',category:'',type:'',status:''};
 let rows=[],seq=0,flashId=null,editingId=null;

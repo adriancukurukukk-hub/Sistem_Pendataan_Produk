@@ -6,6 +6,8 @@ import {
   LineChart,
   Radio,
   Bot,
+  AppWindow,
+  Gamepad2,
   ChevronLeft,
   ChevronRight,
   RotateCcw,
@@ -42,6 +44,8 @@ const CATEGORY_ICONS: Record<ProductCategory, React.ReactNode> = {
   'Machine Learning': <LineChart className="w-5 h-5" />,
   AIoT: <Radio className="w-5 h-5" />,
   Robotika: <Bot className="w-5 h-5" />,
+  'Software & Applications': <AppWindow className="w-5 h-5" />,
+  'Interactive Media & Games': <Gamepad2 className="w-5 h-5" />,
 };
 
 export const CatalogPage: React.FC<CatalogPageProps> = ({
@@ -62,6 +66,8 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
       'Machine Learning': 0,
       AIoT: 0,
       Robotika: 0,
+      'Software & Applications': 0,
+      'Interactive Media & Games': 0,
     };
     PRODUCTS_DATA.forEach((p) => {
       counts[p.category] += 1;
