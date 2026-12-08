@@ -9,8 +9,8 @@
 @section('content')
   <section class="card" id="produk">
     <div class="content-header">
-      <div><h3>Data Produk</h3><p>Daftar produk perangkat keras dan perangkat lunak.</p></div>
       <button class="btn btn-primary" id="openAdd" type="button"><x-icon name="plus" /> Tambah Produk</button>
+      <div><p>Daftar produk perangkat keras dan perangkat lunak.</p></div>
     </div>
     <div class="filters">
       <div class="search"><x-icon name="search" /><input type="search" id="searchInput" placeholder="Cari nama, deskripsi, atau afiliasi..." aria-label="Cari produk"></div>
@@ -45,9 +45,10 @@
     <div class="modal-head"><h3 id="productDlgTitle">Tambah produk</h3><button class="modal-x" type="button" data-close aria-label="Tutup"><x-icon name="x" /></button></div>
     <div class="modal-body form-grid">
       <div class="field full"><label for="fName">Nama produk <span class="req">*</span></label><input id="fName" name="name" required maxlength="255"></div>
-      <div class="field full"><label for="fImage">Gambar produk</label><input id="fImage" name="image" type="file" accept="image/jpeg,image/png,image/webp"><div class="hint">Format JPG, PNG, atau WebP. Maksimal 4 MB. Jika gambar lama tersedia, pilih gambar baru untuk menggantinya.</div><div id="currentImage" class="current-image" hidden></div></div>
+      <div class="field full"><label for="fImage">Gambar produk</label><input id="fImage" name="image" type="file" accept="image/jpeg,image/png,image/webp"><div class="hint">Format JPG, PNG, atau WebP. Maksimal 4 MB. Pilih gambar lalu atur posisi dan zoom sebelum disimpan.</div><div id="currentImage" class="current-image" hidden></div><button class="btn btn-light" id="editImageBtn" type="button" disabled>Atur posisi foto</button></div>
       <div class="field"><label for="fCategory">Kategori <span class="req">*</span></label><select id="fCategory" name="technology_category" required></select><div class="hint" id="categoryHint" hidden>Belum ada kategori. <a href="{{ route('pages.categories') }}">Tambah kategori</a> terlebih dahulu.</div></div>
       <div class="field"><label for="fForm">Bentuk produk <span class="req">*</span></label><select id="fForm" name="product_form" required>@foreach (Product::PRODUCT_FORMS as $v)<option>{{ $v }}</option>@endforeach</select></div>
+      <div class="field full"><label for="fMainFunction">Fungsi utama produk</label><textarea id="fMainFunction" name="main_function" maxlength="20000" placeholder="Jelaskan fungsi utama dan manfaat produk."></textarea></div>
       <div class="field"><label for="fStatus">Status pengembangan <span class="req">*</span></label><select id="fStatus" name="development_status" required>@foreach (Product::DEVELOPMENT_STATUSES as $v)<option>{{ $v }}</option>@endforeach</select></div>
       <div class="field"><label for="fOwner">Penanggung jawab</label><input id="fOwner" name="person_in_charge" maxlength="255" placeholder="Contoh: Tim AI"></div>
       <div class="field"><label for="fLead">Lead engineer</label><input id="fLead" name="lead_engineer" maxlength="255"></div>
@@ -61,6 +62,16 @@
       <div class="field"><label for="fAsset">Kepemilikan aset</label><select id="fAsset" name="asset_ownership"><option value="">-</option>@foreach (Product::ASSET_OWNERSHIPS as $v)<option>{{ $v }}</option>@endforeach</select></div>
       <div class="field full"><label for="fHowItWorks">Cara kerja produk</label><textarea id="fHowItWorks" name="how_it_works" maxlength="20000" placeholder="Jelaskan alur kerja produk, dari input hingga hasil yang diberikan."></textarea></div>
       <div class="field full"><label for="fDesc">Deskripsi</label><textarea id="fDesc" name="description" maxlength="20000"></textarea></div>
+      <div class="field full"><label for="fLanguages">Bahasa pemrograman</label><textarea id="fLanguages" maxlength="5000" placeholder="Contoh: PHP, JavaScript"></textarea><div class="hint">Pisahkan dengan koma atau baris baru.</div></div>
+      <div class="field"><label for="fFrameworks">Framework</label><textarea id="fFrameworks" maxlength="5000" placeholder="Contoh: Laravel, Vue"></textarea><div class="hint">Pisahkan dengan koma atau baris baru.</div></div>
+      <div class="field"><label for="fTools">Tools</label><textarea id="fTools" maxlength="5000" placeholder="Contoh: Git, MySQL"></textarea><div class="hint">Pisahkan dengan koma atau baris baru.</div></div>
+      <div class="field full"><label>Komponen perangkat keras</label><div id="productComponents"></div><button class="btn btn-light" id="addProductComponent" type="button"><x-icon name="plus" /> Tambah komponen</button></div>
+      <div class="field full"><label>Tim produk</label><div id="productTeam"></div><button class="btn btn-light" id="addProductMember" type="button"><x-icon name="plus" /> Tambah anggota</button></div>
+      <div class="field"><label for="fSourceLinks">Tautan sumber</label><textarea id="fSourceLinks" maxlength="20000" placeholder="https://..."></textarea><div class="hint">Satu URL per baris.</div></div>
+      <div class="field"><label for="fDemoLinks">Tautan demo</label><textarea id="fDemoLinks" maxlength="20000" placeholder="https://..."></textarea><div class="hint">Satu URL per baris.</div></div>
+      <div class="field"><label for="fManualBook">Manual book</label><input id="fManualBook" name="manual_book_file" type="file"><div class="hint" id="manualBookHint">Opsional. Semua format file, maksimal 10 MB.</div></div>
+      <div class="field"><label for="fHakiFile">Dokumen HAKI</label><input id="fHakiFile" name="haki_file" type="file"><div class="hint" id="hakiFileHint">Opsional. Semua format file, maksimal 10 MB.</div></div>
+      <div class="field full"><div id="currentDocuments" class="current-image" hidden></div></div>
     </div>
     <div class="modal-foot">
       <button class="btn btn-light" type="button" data-close>Batal</button>
@@ -68,17 +79,187 @@
     </div>
   </form>
 </dialog>
+<dialog id="imageEditorDlg" class="image-editor-dialog" aria-labelledby="imageEditorTitle">
+  <div class="modal-head"><h3 id="imageEditorTitle">Atur posisi foto</h3><button class="modal-x" type="button" data-close aria-label="Tutup"><x-icon name="x" /></button></div>
+  <div class="image-editor-body">
+    <p>Geser foto untuk memilih bagian yang tampil pada bingkai persegi. Gunakan penggeser untuk memperbesar atau memperkecil.</p>
+    <canvas id="imageCropCanvas" class="image-crop-canvas" width="320" height="320" aria-label="Pratinjau potongan foto yang dapat digeser"></canvas>
+    <label class="image-editor-zoom" for="imageZoom">Zoom
+      <input id="imageZoom" type="range" min="1" max="3" step="0.01" value="1">
+    </label>
+  </div>
+  <div class="modal-foot">
+    <button class="btn btn-light" type="button" data-close>Batal</button>
+    <button class="btn btn-primary" type="button" id="applyImageEdit">Gunakan foto ini</button>
+  </div>
+</dialog>
 @endsection
 
 @push('scripts')
 @verbatim
 <script>
-const FIELDS=['name','technology_category','product_form','development_status','person_in_charge','lead_engineer','affiliation','start_date','end_date','haki_status','haki_type','haki_number','funding_source','asset_ownership','how_it_works','description'];
+const FIELDS=['name','technology_category','product_form','main_function','development_status','person_in_charge','lead_engineer','affiliation','start_date','end_date','haki_status','haki_type','haki_number','funding_source','asset_ownership','how_it_works','description'];
 const STATUS_CLASS={'Selesai':'completed','Uji Coba':'testing','Revisi':'testing','Tidak Aktif':'inactive'};
 const state={page:1,perPage:10,search:'',category:'',type:'',status:''};
 let rows=[],seq=0,flashId=null,editingId=null;
+let currentProductImage=null,imagePreviewUrl=null,editedImageFile=null;
+const cropCanvas=$('imageCropCanvas'),cropContext=cropCanvas.getContext('2d');
+const imageEditorDlg=$('imageEditorDlg');
+const cropState={image:null,sourceFile:null,zoom:1,offsetX:0,offsetY:0,dragging:false,pointerX:0,pointerY:0};
 
 const dlg=$('productDlg'),form=$('productForm');
+
+function renderImagePreview(file=null){
+  if(imagePreviewUrl){
+    URL.revokeObjectURL(imagePreviewUrl);
+    imagePreviewUrl=null;
+  }
+
+  const preview=$('currentImage');
+  if(file){
+    imagePreviewUrl=URL.createObjectURL(file);
+    preview.hidden=false;
+    const description=file===editedImageFile?'Pratinjau hasil edit. Posisi foto ini akan disimpan.':'Pratinjau gambar baru. Pilih Atur posisi foto untuk menentukan bagian yang tampil.';
+    preview.innerHTML=`<img src="${imagePreviewUrl}" alt="Pratinjau gambar produk"><span>${description}</span>`;
+  }else if(currentProductImage){
+    preview.hidden=false;
+    preview.innerHTML=`<img src="${esc(currentProductImage.url)}" alt="Gambar ${esc(currentProductImage.name)}"><span>Gambar saat ini akan dipakai jika tidak diganti. Seluruh gambar ditampilkan tanpa dipotong.</span>`;
+  }else{
+    preview.hidden=true;
+    preview.innerHTML='';
+  }
+}
+
+function cropScale(){
+  const image=cropState.image;
+  return Math.max(cropCanvas.width/image.naturalWidth,cropCanvas.height/image.naturalHeight)*cropState.zoom;
+}
+
+function constrainCropPosition(){
+  const scale=cropScale();
+  const width=cropState.image.naturalWidth*scale;
+  const height=cropState.image.naturalHeight*scale;
+  cropState.offsetX=Math.min(0,Math.max(cropCanvas.width-width,cropState.offsetX));
+  cropState.offsetY=Math.min(0,Math.max(cropCanvas.height-height,cropState.offsetY));
+}
+
+function drawCropPreview(){
+  if(!cropState.image||!cropContext)return;
+  const scale=cropScale();
+  cropContext.clearRect(0,0,cropCanvas.width,cropCanvas.height);
+  cropContext.drawImage(
+    cropState.image,
+    cropState.offsetX,
+    cropState.offsetY,
+    cropState.image.naturalWidth*scale,
+    cropState.image.naturalHeight*scale
+  );
+}
+
+function centerCropImage(){
+  const scale=cropScale();
+  cropState.offsetX=(cropCanvas.width-cropState.image.naturalWidth*scale)/2;
+  cropState.offsetY=(cropCanvas.height-cropState.image.naturalHeight*scale)/2;
+  constrainCropPosition();
+  drawCropPreview();
+}
+
+async function openImageEditor(){
+  let sourceFile=editedImageFile||$('fImage').files[0];
+  if(!sourceFile&&currentProductImage){
+    const editButton=$('editImageBtn');
+    editButton.disabled=true;
+    try{
+      const imageUrl=new URL(currentProductImage.url,location.href);
+      const response=await fetch(imageUrl.pathname);
+      if(!response.ok)throw new Error('Foto saat ini tidak dapat dimuat untuk diedit.');
+      const blob=await response.blob();
+      if(!blob.type.startsWith('image/'))throw new Error('Foto saat ini tidak dapat diproses untuk diedit.');
+      const extension=blob.type==='image/png'?'png':blob.type==='image/webp'?'webp':'jpg';
+      sourceFile=new File([blob],`gambar-produk.${extension}`,{type:blob.type});
+    }catch(error){
+      toast(error.message,'error');
+      return;
+    }finally{
+      editButton.disabled=!$('fImage').files[0]&&!currentProductImage;
+    }
+  }
+  if(!sourceFile){
+    toast('Pilih gambar terlebih dahulu.','error');
+    return;
+  }
+  if(!cropContext){
+    toast('Editor gambar tidak dapat dibuka di browser ini.','error');
+    return;
+  }
+
+  const image=new Image();
+  const sourceUrl=URL.createObjectURL(sourceFile);
+  image.onload=()=>{
+    URL.revokeObjectURL(sourceUrl);
+    cropState.image=image;
+    cropState.sourceFile=sourceFile;
+    cropState.zoom=1;
+    $('imageZoom').value='1';
+    centerCropImage();
+    imageEditorDlg.showModal();
+  };
+  image.onerror=()=>{
+    URL.revokeObjectURL(sourceUrl);
+    toast('Gambar tidak dapat dibuka untuk diedit.','error');
+  };
+  image.src=sourceUrl;
+}
+
+function saveImageCrop(){
+  const sourceFile=cropState.sourceFile||editedImageFile||$('fImage').files[0];
+  if(!sourceFile||!cropState.image){
+    toast('Pilih gambar terlebih dahulu.','error');
+    return;
+  }
+
+  const scale=cropScale();
+  const sourceSize=cropCanvas.width/scale;
+  const outputSize=Math.max(1,Math.min(1200,Math.round(sourceSize)));
+  const outputCanvas=document.createElement('canvas');
+  outputCanvas.width=outputSize;
+  outputCanvas.height=outputSize;
+  const outputContext=outputCanvas.getContext('2d');
+  if(!outputContext){
+    toast('Gambar tidak dapat diproses di browser ini.','error');
+    return;
+  }
+  outputContext.drawImage(
+    cropState.image,
+    -cropState.offsetX/scale,
+    -cropState.offsetY/scale,
+    sourceSize,
+    sourceSize,
+    0,
+    0,
+    outputSize,
+    outputSize
+  );
+
+  outputCanvas.toBlob(blob=>{
+    if(!blob){
+      toast('Gambar tidak dapat diproses. Silakan coba lagi.','error');
+      return;
+    }
+
+    const extension=blob.type==='image/png'?'png':blob.type==='image/webp'?'webp':'jpg';
+    const baseName=sourceFile.name.replace(/\.[^.]+$/,'')||'gambar-produk';
+    const adjustedImage=new File([blob],`${baseName}-crop.${extension}`,{type:blob.type});
+    if(adjustedImage.size>4*1024*1024){
+      toast('Hasil edit melebihi batas 4 MB. Atur ulang posisi atau zoom gambar.','error');
+      return;
+    }
+
+    editedImageFile=adjustedImage;
+    renderImagePreview(editedImageFile);
+    imageEditorDlg.close();
+  },sourceFile.type,sourceFile.type==='image/png'?undefined:0.9);
+}
 
 function query(){
   const q=new URLSearchParams({page:state.page,per_page:state.perPage});
@@ -119,14 +300,74 @@ function setCategoryOptions(names){
   $('categoryHint').hidden=names.length>0;
 }
 
+function splitItems(value){
+  return value.split(/[\n,]/).map(item=>item.trim()).filter(Boolean);
+}
+
+function addProductComponent(component={name:'',description:''}){
+  const row=document.createElement('div');
+  row.className='component-item';
+  row.dataset.productComponent='';
+  row.innerHTML=`<div class="field"><label>Nama komponen</label><input data-product-component-name maxlength="255" value="${esc(component.name||'')}" placeholder="Contoh: ESP32"></div>
+    <div class="field"><label>Penjelasan</label><textarea data-product-component-description maxlength="5000" placeholder="Jelaskan fungsi komponen">${esc(component.description||'')}</textarea></div>
+    <button class="icon-btn del" type="button" data-remove-product-component aria-label="Hapus komponen">${icon('trash')}</button>`;
+  $('productComponents').appendChild(row);
+}
+
+function addProductMember(name=''){
+  const row=document.createElement('div');
+  row.className='product-member-item';
+  row.dataset.productMember='';
+  row.innerHTML=`<input data-product-member-name maxlength="255" value="${esc(name)}" placeholder="Nama anggota tim" aria-label="Nama anggota tim">
+    <button class="icon-btn del" type="button" data-remove-product-member aria-label="Hapus anggota">${icon('trash')}</button>`;
+  $('productTeam').appendChild(row);
+}
+
+function collectProductComponents(){
+  const components=[];
+  $('productComponents').querySelectorAll('[data-product-component]').forEach(row=>{
+    const name=row.querySelector('[data-product-component-name]').value.trim();
+    const description=row.querySelector('[data-product-component-description]').value.trim();
+    if(!name&&!description)return;
+    if(!name||!description)throw new Error('Nama dan penjelasan setiap komponen harus diisi.');
+    components.push({name,description});
+  });
+  return components;
+}
+
+function collectProductMembers(){
+  return [...$('productTeam').querySelectorAll('[data-product-member-name]')]
+    .map(input=>input.value.trim()).filter(Boolean).map(name=>({name}));
+}
+
 function openForm(p){
   editingId=p?p.id:null;
   form.reset();clearErrors(form);
+  editedImageFile=null;
+  currentProductImage=p?.image_url?{url:p.image_url,name:p.name}:null;
+  $('editImageBtn').disabled=!currentProductImage;
+  renderImagePreview();
   $('productDlgTitle').textContent=p?'Ubah produk':'Tambah produk';
   $('saveBtn').textContent=p?'Simpan perubahan':'Simpan produk';
   if(p)FIELDS.forEach(k=>{form.elements[k].value=p[k]??''});
-  $('currentImage').hidden=!p?.image_url;
-  $('currentImage').innerHTML=p?.image_url?`<img src="${esc(p.image_url)}" alt="Gambar ${esc(p.name)}"><span>Gambar saat ini akan dipakai jika tidak diganti.</span>`:'';
+  const stack=p?.tech_stack||{};
+  $('fLanguages').value=(stack.languages||[]).join('\n');
+  $('fFrameworks').value=(stack.frameworks||[]).join('\n');
+  $('fTools').value=(stack.tools||[]).join('\n');
+  $('productComponents').innerHTML='';
+  const components=Array.isArray(p?.hardware_components)?p.hardware_components:[];
+  if(components.length)components.forEach(addProductComponent);else addProductComponent();
+  $('productTeam').innerHTML='';
+  const members=Array.isArray(p?.team_members)?p.team_members:[];
+  if(members.length)members.forEach(member=>addProductMember(member.name));else addProductMember();
+  $('fSourceLinks').value=(p?.source_links||[]).join('\n');
+  $('fDemoLinks').value=(p?.demo_links||[]).join('\n');
+  const documents=p?.documents||{};
+  const availableDocuments=Object.entries(documents);
+  $('currentDocuments').hidden=availableDocuments.length===0;
+  $('currentDocuments').innerHTML=availableDocuments.map(([kind,document])=>`<a href="${esc(document.download_url)}">${esc(kind==='manual-book'?'Manual book':'Dokumen HAKI')}: ${esc(document.original_name)}</a>`).join('<br>');
+  $('manualBookHint').textContent=documents['manual-book']?'Manual book tersedia. Unggah file baru jika ingin menggantinya. Semua format file, maksimal 10 MB.':'Opsional. Semua format file, maksimal 10 MB.';
+  $('hakiFileHint').textContent=documents.haki?'Dokumen HAKI tersedia. Unggah file baru jika ingin menggantinya. Semua format file, maksimal 10 MB.':'Opsional. Semua format file, maksimal 10 MB.';
   dlg.showModal();$('fName').focus();
 }
 
@@ -137,12 +378,29 @@ function resetFilters(){
 
 form.addEventListener('submit',async e=>{
   e.preventDefault();clearErrors(form);
+  let hardwareComponents;
+  try{hardwareComponents=collectProductComponents()}
+  catch(error){toast(error.message,'error');return}
   const btn=$('saveBtn'),isEdit=editingId!==null;btn.disabled=true;
   try{
     const body=new FormData();
-    Object.entries(formValues(form)).forEach(([key,value])=>{if(key!=='image')body.append(key,value??'')});
+    Object.entries(formValues(form)).forEach(([key,value])=>{if(!['image','manual_book_file','haki_file'].includes(key))body.append(key,value??'')});
     const image=$('fImage').files[0];
-    if(image)body.append('image',image);
+    if(editedImageFile)body.append('image',editedImageFile);
+    else if(image)body.append('image',image);
+    const manualBook=$('fManualBook').files[0];
+    if(manualBook)body.append('manual_book_file',manualBook);
+    const hakiFile=$('fHakiFile').files[0];
+    if(hakiFile)body.append('haki_file',hakiFile);
+    body.append('_team_members_json',JSON.stringify(collectProductMembers()));
+    body.append('_source_links_json',JSON.stringify(splitItems($('fSourceLinks').value)));
+    body.append('_demo_links_json',JSON.stringify(splitItems($('fDemoLinks').value)));
+    body.append('_tech_stack_json',JSON.stringify({
+      languages:splitItems($('fLanguages').value),
+      frameworks:splitItems($('fFrameworks').value),
+      tools:splitItems($('fTools').value)
+    }));
+    body.append('_hardware_components_json',JSON.stringify(hardwareComponents));
     if(isEdit)body.append('_method','PATCH');
     const res=await api(isEdit?'/products/'+editingId:'/products',{method:'POST',body});
     dlg.close();flashId=res.data.id;
@@ -157,6 +415,71 @@ form.addEventListener('submit',async e=>{
 
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
 $('openAdd').addEventListener('click',()=>openForm(null));
+$('fImage').addEventListener('change',event=>{
+  editedImageFile=null;
+  const image=event.currentTarget.files[0]||null;
+  $('editImageBtn').disabled=!image&&!currentProductImage;
+  renderImagePreview(image);
+});
+$('editImageBtn').addEventListener('click',openImageEditor);
+$('imageZoom').addEventListener('input',event=>{
+  if(!cropState.image)return;
+  const oldScale=cropScale();
+  const centerX=(cropCanvas.width/2-cropState.offsetX)/oldScale;
+  const centerY=(cropCanvas.height/2-cropState.offsetY)/oldScale;
+  cropState.zoom=Number(event.currentTarget.value);
+  const newScale=cropScale();
+  cropState.offsetX=cropCanvas.width/2-centerX*newScale;
+  cropState.offsetY=cropCanvas.height/2-centerY*newScale;
+  constrainCropPosition();
+  drawCropPreview();
+});
+cropCanvas.addEventListener('pointerdown',event=>{
+  if(!cropState.image)return;
+  cropState.dragging=true;
+  cropState.pointerX=event.clientX;
+  cropState.pointerY=event.clientY;
+  cropCanvas.classList.add('dragging');
+  cropCanvas.setPointerCapture(event.pointerId);
+});
+cropCanvas.addEventListener('pointermove',event=>{
+  if(!cropState.dragging)return;
+  const bounds=cropCanvas.getBoundingClientRect();
+  cropState.offsetX+=(event.clientX-cropState.pointerX)*cropCanvas.width/bounds.width;
+  cropState.offsetY+=(event.clientY-cropState.pointerY)*cropCanvas.height/bounds.height;
+  cropState.pointerX=event.clientX;
+  cropState.pointerY=event.clientY;
+  constrainCropPosition();
+  drawCropPreview();
+});
+['pointerup','pointercancel'].forEach(eventName=>cropCanvas.addEventListener(eventName,()=>{
+  cropState.dragging=false;
+  cropCanvas.classList.remove('dragging');
+}));
+$('applyImageEdit').addEventListener('click',saveImageCrop);
+imageEditorDlg.addEventListener('close',()=>{
+  cropState.image=null;
+  cropState.sourceFile=null;
+  cropState.dragging=false;
+});
+dlg.addEventListener('close',()=>{
+  if(imagePreviewUrl){
+    URL.revokeObjectURL(imagePreviewUrl);
+    imagePreviewUrl=null;
+  }
+  editedImageFile=null;
+});
+
+$('addProductComponent').addEventListener('click',()=>addProductComponent());
+$('addProductMember').addEventListener('click',()=>addProductMember());
+$('productComponents').addEventListener('click',event=>{
+  const button=event.target.closest('[data-remove-product-component]');
+  if(button)button.closest('[data-product-component]').remove();
+});
+$('productTeam').addEventListener('click',event=>{
+  const button=event.target.closest('[data-remove-product-member]');
+  if(button)button.closest('[data-product-member]').remove();
+});
 
 $('productTable').addEventListener('click',async e=>{
   const ed=e.target.closest('[data-edit]'),del=e.target.closest('[data-del]');
@@ -186,7 +509,18 @@ $('searchInput').addEventListener('input',debounce(e=>{state.search=e.target.val
   if(state.status&&$('statusFilter').value!==state.status)state.status='';
 
   await load();
-  if(url.get('add')==='1'){history.replaceState(null,'',location.pathname);openForm(null)}
+  if(url.get('edit')){
+    try{
+      const response=await api('/products/'+encodeURIComponent(url.get('edit')));
+      openForm(response.data);
+      url.delete('edit');
+      const remaining=url.toString();
+      history.replaceState(null,'',location.pathname+(remaining?'?'+remaining:''));
+    }catch(error){toast(error.message,'error')}
+  }else if(url.get('add')==='1'){
+    history.replaceState(null,'',location.pathname);
+    openForm(null);
+  }
 })();
 </script>
 @endverbatim

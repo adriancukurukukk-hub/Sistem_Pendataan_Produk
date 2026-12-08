@@ -8,6 +8,37 @@ use Illuminate\Validation\Rule;
 
 class SaveProductRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        $fields = [
+            '_team_members_json' => 'team_members',
+            '_source_links_json' => 'source_links',
+            '_demo_links_json' => 'demo_links',
+            '_tech_stack_json' => 'tech_stack',
+            '_hardware_components_json' => 'hardware_components',
+        ];
+        $data = [];
+
+        foreach ($fields as $input => $field) {
+            if (! $this->exists($input)) {
+                continue;
+            }
+
+            $value = $this->input($input);
+            if (! is_string($value)) {
+                $data[$field] = $value;
+                continue;
+            }
+
+            $decoded = json_decode($value, true);
+            $data[$field] = json_last_error() === JSON_ERROR_NONE ? $decoded : $value;
+        }
+
+        if ($data !== []) {
+            $this->merge($data);
+        }
+    }
+
     public function rules(): array
     {
         $presence = $this->isMethod('PATCH') ? ['sometimes'] : [];

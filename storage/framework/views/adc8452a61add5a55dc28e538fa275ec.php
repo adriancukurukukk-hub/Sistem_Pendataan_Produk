@@ -61,7 +61,8 @@
   </section>
 
   <section class="stats" aria-label="Filter produk">
-    <button class="stat-card" type="button" data-product-filter="all" aria-pressed="true"><div class="stat-top"><p>Total Produk</p><div class="stat-icon"><?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
+    <button class="stat-card" type="button" data-product-filter="all" aria-pressed="true">
+      <div class="stat-top"><div class="stat-icon"><?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'package']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('icon'); ?>
@@ -80,8 +81,12 @@
 <?php if (isset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
 <?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
-<?php endif; ?></div></div><h3 data-count="total">0</h3></button>
-    <button class="stat-card" type="button" data-product-filter="hardware" aria-pressed="false"><div class="stat-top"><p>Perangkat Keras</p><div class="stat-icon"><?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
+<?php endif; ?></div><h3 data-count="total">0</h3></div>
+      <p>Total Produk</p><span class="stat-description">Seluruh produk yang terdaftar</span>
+    </button>
+    <div class="stat-card-group category-filter-group hardware-category-group" data-category-group="hardware">
+      <button class="stat-card" type="button" data-product-filter="hardware" aria-pressed="false" aria-haspopup="true" aria-expanded="false" aria-controls="hardwareCategoryMenu">
+        <div class="stat-top"><div class="stat-icon"><?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'cpu']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('icon'); ?>
@@ -100,8 +105,20 @@
 <?php if (isset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
 <?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
-<?php endif; ?></div></div><h3 data-count="hardware">0</h3></button>
-    <button class="stat-card" type="button" data-product-filter="software" aria-pressed="false"><div class="stat-top"><p>Perangkat Lunak</p><div class="stat-icon"><?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
+<?php endif; ?></div><h3 data-count="hardware">0</h3></div>
+        <p>Perangkat Keras</p><span class="stat-description">Produk fisik dan perangkat</span>
+      </button>
+      <div class="category-dropdown" id="hardwareCategoryMenu" aria-label="Filter kategori perangkat keras">
+        <?php $__currentLoopData = ['IoT', 'Robotika']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $category): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+          <button type="button" data-product-category="<?php echo e($category); ?>" aria-pressed="false">
+            <span><?php echo e($category); ?></span><span class="status-count" data-category-count="<?php echo e($category); ?>">0</span>
+          </button>
+        <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+      </div>
+    </div>
+    <div class="stat-card-group category-filter-group software-category-group" data-category-group="software">
+      <button class="stat-card" type="button" data-product-filter="software" aria-pressed="false" aria-haspopup="true" aria-expanded="false" aria-controls="softwareCategoryMenu">
+        <div class="stat-top"><div class="stat-icon"><?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'code']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('icon'); ?>
@@ -120,9 +137,20 @@
 <?php if (isset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
 <?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
-<?php endif; ?></div></div><h3 data-count="software">0</h3></button>
+<?php endif; ?></div><h3 data-count="software">0</h3></div>
+        <p>Perangkat Lunak</p><span class="stat-description">Aplikasi dan layanan digital</span>
+      </button>
+      <div class="category-dropdown" id="softwareCategoryMenu" aria-label="Filter kategori perangkat lunak">
+        <?php $__currentLoopData = ['AI', 'Machine Learning', 'Software & application', 'Interactive Media & Games']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $category): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+          <button type="button" data-product-category="<?php echo e($category); ?>" aria-pressed="false">
+            <span><?php echo e($category); ?></span><span class="status-count" data-category-count="<?php echo e($category); ?>">0</span>
+          </button>
+        <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+      </div>
+    </div>
     <div class="stat-card-group status-filter-group" id="developmentStatusGroup">
-      <button class="stat-card" id="developmentStatusTrigger" type="button" data-product-filter="in_development" aria-pressed="false" aria-haspopup="true" aria-expanded="false" aria-controls="developmentStatusMenu"><div class="stat-top"><p>Status Pengembangan</p><div class="stat-icon"><?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
+      <button class="stat-card" id="developmentStatusTrigger" type="button" data-product-filter="in_development" aria-pressed="false" aria-haspopup="true" aria-expanded="false" aria-controls="developmentStatusMenu">
+        <div class="stat-top"><div class="stat-icon"><?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'clock']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('icon'); ?>
@@ -141,7 +169,9 @@
 <?php if (isset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
 <?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
-<?php endif; ?></div></div><h3 data-count="in_development">0</h3></button>
+<?php endif; ?></div><h3 data-count="in_development">0</h3></div>
+        <p>Status Pengembangan</p><span class="stat-description">Pantau progres setiap produk</span>
+      </button>
       <div class="status-dropdown" id="developmentStatusMenu" aria-label="Filter berdasarkan status pengembangan">
         <?php $__currentLoopData = ['Belum Selesai', 'Selesai', 'Konsep', 'Revisi', 'Prototipe', 'Uji Coba', 'Tidak Aktif']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $status): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
           <?php if(in_array($status, \App\Models\Product::DEVELOPMENT_STATUSES, true)): ?>
@@ -178,11 +208,8 @@
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
 <?php endif; ?></a>
     </div>
-    <div class="table-wrapper loading" id="dashboardProductsWrap">
-      <table>
-        <thead><tr><th>No.</th><th>Gambar</th><th>Nama Produk</th><th>Kategori</th><th>Bentuk</th><th>Status</th></tr></thead>
-        <tbody id="dashboardProductTable"></tbody>
-      </table>
+    <div class="dashboard-products-wrap loading" id="dashboardProductsWrap">
+      <div class="dashboard-product-grid" id="dashboardProductGrid"></div>
       <div class="empty" id="dashboardProductEmpty">Memuat produk...</div>
     </div>
   </section>
@@ -206,6 +233,58 @@
   </section>
 <?php $__env->stopSection(); ?>
 
+<?php $__env->startSection('dialogs'); ?>
+<dialog id="dashboardProductDialog" class="wide product-detail-dialog" aria-labelledby="dashboardDetailTitle">
+  <div class="modal-head">
+    <h3 id="dashboardDetailTitle">Detail produk</h3>
+    <button class="modal-x" type="button" data-detail-close aria-label="Tutup"><?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'x']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('icon'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['name' => 'x']); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
+<?php $attributes = $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
+<?php unset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
+<?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
+<?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
+<?php endif; ?></button>
+  </div>
+  <div class="modal-body product-detail-body" id="dashboardProductDetail"></div>
+  <div class="modal-foot">
+    <button class="btn btn-light" type="button" data-detail-close>Tutup</button>
+    <a class="btn btn-primary" id="dashboardProductEdit" href="#">Edit produk <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'arrow-right']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('icon'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['name' => 'arrow-right']); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
+<?php $attributes = $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
+<?php unset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
+<?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
+<?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
+<?php endif; ?></a>
+  </div>
+</dialog>
+<?php $__env->stopSection(); ?>
+
 <?php $__env->startPush('scripts'); ?>
 
 <script>
@@ -217,9 +296,23 @@ const PRODUCT_FILTERS={
   software:{title:'Produk Perangkat Lunak',description:'Produk berbentuk perangkat lunak.'},
   in_development:{title:'Produk Dalam Pengembangan',description:'Produk yang masih dalam proses pengembangan.'}
 };
+const PRODUCT_CATEGORY_FILTERS={
+  hardware:['IoT','Robotika'],
+  software:['AI','Machine Learning','Software & application','Interactive Media & Games']
+};
 const PRODUCT_STATUS_CLASS={'Selesai':'completed','Uji Coba':'testing','Revisi':'testing','Tidak Aktif':'inactive'};
 const shown={};
 let productRequest=0;
+let dashboardProducts=[];
+
+function getProductFilterDefinition(filter){
+  if(filter.startsWith('category:')){
+    const category=filter.slice('category:'.length);
+    return {title:`Produk kategori ${category}`,description:`Produk dari kategori ${category}.`};
+  }
+
+  return PRODUCT_FILTERS[filter]||{title:`Status ${filter}`,description:`Produk dengan status ${filter}.`};
+}
 
 function countUp(el,to){
   const from=shown[el.dataset.count]??0;shown[el.dataset.count]=to;
@@ -247,29 +340,106 @@ function render(d){
 }
 
 function renderDashboardProducts(products,filter){
-  const definition=PRODUCT_FILTERS[filter]||{title:`Status ${filter}`,description:`Produk dengan status ${filter}.`};
+  const definition=getProductFilterDefinition(filter);
+  dashboardProducts=products;
+  if(filter==='all'){
+    const categoryCounts=products.reduce((counts,product)=>{
+      counts[product.technology_category]=(counts[product.technology_category]||0)+1;
+      return counts;
+    },{});
+    document.querySelectorAll('[data-category-count]').forEach(element=>{
+      element.textContent=categoryCounts[element.dataset.categoryCount]||0;
+    });
+  }
   $('dashboardProductTitle').textContent=definition.title;
   $('dashboardProductSummary').textContent=`${definition.description} Menampilkan ${products.length} produk.`;
-  $('dashboardProductTable').innerHTML=products.map((product,index)=>`<tr>
-    <td>${pad(index+1,2)}</td>
-    <td><div class="product-thumb">${product.image_url?`<img src="${esc(product.image_url)}" alt="Gambar ${esc(product.name)}" loading="lazy">`:icon('package')}</div></td>
-    <td><div class="product-name">${esc(product.name)}</div><div class="product-code">PRD-${pad(product.id)}</div></td>
-    <td><span class="category">${esc(product.technology_category)}</span></td>
-    <td>${esc(product.product_form)}</td>
-    <td><span class="status ${PRODUCT_STATUS_CLASS[product.development_status]||'prototype'}">${esc(product.development_status)}</span></td>
-  </tr>`).join('');
+  $('dashboardProductGrid').innerHTML=products.map(product=>{
+    const description=[product.description,product.main_function]
+      .map(value=>String(value??'').trim())
+      .find(value=>value&&value!=='-')||'Belum ada deskripsi singkat untuk produk ini.';
+    return `<button class="dashboard-product-card" type="button" data-product-detail="${product.id}" aria-label="Lihat detail ${esc(product.name)}">
+    <span class="dashboard-product-image">${product.image_url?`<img src="${esc(product.image_url)}" alt="" loading="lazy">`:`<span class="dashboard-product-placeholder">${icon('package')}</span>`}
+      <span class="status ${PRODUCT_STATUS_CLASS[product.development_status]||'prototype'}">${esc(product.development_status)}</span>
+      <span class="dashboard-product-open">${icon('arrow-right')} Lihat produk</span>
+    </span>
+    <span class="dashboard-product-copy">
+      <span class="dashboard-product-meta"><span>${esc(product.technology_category)}</span><span>PRD-${pad(product.id)}</span></span>
+      <span class="dashboard-product-name">${esc(product.name)}</span>
+      <span class="dashboard-product-description">${esc(description)}</span>
+    </span>
+  </button>`;
+  }).join('');
   $('dashboardProductEmpty').hidden=products.length>0;
+  $('dashboardProductGrid').hidden=products.length===0;
   $('dashboardProductEmpty').innerHTML=icon('inbox')+'Belum ada produk pada pilihan ini.';
 }
 
+function detailList(items){
+  return items.length?`<ul>${items.map(item=>`<li>${esc(item)}</li>`).join('')}</ul>`:'<p class="product-detail-muted">Belum diisi</p>';
+}
+
+function renderProductDetail(product){
+  const stack=product.tech_stack||{};
+  const documentItems=Object.entries(product.documents||{});
+  const componentItems=Array.isArray(product.hardware_components)?product.hardware_components:[];
+  const members=Array.isArray(product.team_members)?product.team_members:[];
+  const links=[
+    ...(product.source_links||[]).map((url,index)=>({label:`Sumber ${index+1}`,url})),
+    ...(product.demo_links||[]).map((url,index)=>({label:`Demo ${index+1}`,url}))
+  ];
+  const metadata=[
+    ['Kategori',product.technology_category],['Bentuk produk',product.product_form],
+    ['Status pengembangan',product.development_status],['Penanggung jawab',product.person_in_charge],
+    ['Lead engineer',product.lead_engineer],['Afiliasi',product.affiliation],
+    ['Tanggal mulai',fmtDate(product.start_date)],['Tanggal selesai',fmtDate(product.end_date)],
+    ['Status HAKI',product.haki_status],['Jenis HAKI',product.haki_type],
+    ['Nomor HAKI',product.haki_number],['Pendanaan',product.funding_source],
+    ['Kepemilikan aset',product.asset_ownership],['Ditambahkan',fmtDate(product.created_at)],
+    ['Terakhir diperbarui',fmtDate(product.updated_at)]
+  ];
+  const statusClass=PRODUCT_STATUS_CLASS[product.development_status]||'prototype';
+
+  $('dashboardDetailTitle').textContent=product.name;
+  $('dashboardProductEdit').href=`${APP.pages.products}?edit=${encodeURIComponent(product.id)}`;
+  $('dashboardProductDetail').innerHTML=`
+    <div class="product-detail-hero">
+      <div class="product-detail-image">${product.image_url?`<img src="${esc(product.image_url)}" alt="Gambar ${esc(product.name)}">`:icon('package')}</div>
+      <div><span class="product-code">PRD-${pad(product.id)} · ${esc(product.technology_category)}</span><h4>${esc(product.name)}</h4><span class="status ${statusClass}">${esc(product.development_status)}</span>
+      <p>${esc(product.description||'Belum ada deskripsi produk.')}</p></div>
+    </div>
+    <section class="product-detail-section"><h4>Informasi produk</h4><dl class="product-detail-grid">${metadata.map(([label,value])=>`<div><dt>${esc(label)}</dt><dd>${esc(value||'—')}</dd></div>`).join('')}</dl></section>
+    <section class="product-detail-section"><h4>Fungsi utama</h4><p>${esc(product.main_function||'Belum diisi')}</p></section>
+    <section class="product-detail-section"><h4>Cara kerja</h4><p>${esc(product.how_it_works||'Belum diisi')}</p></section>
+    <section class="product-detail-section"><h4>Tech stack</h4><dl class="product-detail-grid">
+      <div><dt>Bahasa pemrograman</dt>${detailList(stack.languages||[])}</div>
+      <div><dt>Framework</dt>${detailList(stack.frameworks||[])}</div>
+      <div><dt>Tools</dt>${detailList(stack.tools||[])}</div>
+    </dl></section>
+    <section class="product-detail-section"><h4>Komponen perangkat keras</h4>${componentItems.length?`<ul class="product-detail-components">${componentItems.map(item=>`<li><b>${esc(item.name)}</b><span>${esc(item.description)}</span></li>`).join('')}</ul>`:'<p class="product-detail-muted">Belum ada komponen.</p>'}</section>
+    <section class="product-detail-section"><h4>Tim produk</h4>${detailList(members.map(member=>member.name))}</section>
+    <section class="product-detail-section"><h4>Tautan</h4>${links.length?`<ul>${links.map(link=>`<li><a href="${esc(link.url)}" target="_blank" rel="noopener noreferrer">${esc(link.label)} <span>${esc(link.url)}</span></a></li>`).join('')}</ul>`:'<p class="product-detail-muted">Belum ada tautan.</p>'}</section>
+    <section class="product-detail-section"><h4>Dokumen</h4><p>Manual book: ${product.manual_book_available?'Tersedia':'Belum tersedia'}</p>${documentItems.length?`<ul>${documentItems.map(([kind,document])=>`<li><a href="${esc(document.download_url)}">${esc(kind==='manual-book'?'Manual book':'Bukti HAKI')} · ${esc(document.original_name)}</a></li>`).join('')}</ul>`:'<p class="product-detail-muted">Belum ada dokumen.</p>'}</section>`;
+  $('dashboardProductDialog').showModal();
+}
+
+document.querySelectorAll('[data-detail-close]').forEach(button=>button.addEventListener('click',()=>button.closest('dialog').close()));
+$('dashboardProductGrid').addEventListener('click',event=>{
+  const card=event.target.closest('[data-product-detail]');
+  if(!card)return;
+  const product=dashboardProducts.find(item=>item.id===Number(card.dataset.productDetail));
+  if(product)renderProductDetail(product);
+});
+
 async function loadDashboardProducts(filter){
   const mine=++productRequest;
-  const definition=PRODUCT_FILTERS[filter]||{title:`Status ${filter}`,description:`Produk dengan status ${filter}.`};
+  const definition=getProductFilterDefinition(filter);
+  const categoryFilter=filter.startsWith('category:')?filter.slice('category:'.length):null;
   const wrapper=$('dashboardProductsWrap');
   wrapper.classList.add('loading');
   $('dashboardProductTitle').textContent=definition.title;
   $('dashboardProductSummary').textContent='Memuat daftar produk...';
-  $('dashboardProductTable').innerHTML='';
+  $('dashboardProductGrid').innerHTML='';
+  $('dashboardProductGrid').hidden=true;
   $('dashboardProductEmpty').hidden=false;
   $('dashboardProductEmpty').textContent='Memuat produk...';
 
@@ -281,6 +451,7 @@ async function loadDashboardProducts(filter){
       if(filter==='hardware'||filter==='software')query.set('product_type',filter);
       if(filter==='in_development')query.set('in_development','1');
       if(DEVELOPMENT_STATUSES.includes(filter))query.set('development_status',filter);
+      if(categoryFilter)query.set('technology_category',categoryFilter);
       const response=await api('/products?'+query.toString());
       if(mine!==productRequest)return;
       products.push(...response.data);
@@ -301,12 +472,24 @@ async function loadDashboardProducts(filter){
 }
 
 function selectProductFilter(filter){
+  const selectedCategory=filter.startsWith('category:')?filter.slice('category:'.length):null;
+  let selectedCategoryGroup=null;
+  if(selectedCategory){
+    for(const [group,categories] of Object.entries(PRODUCT_CATEGORY_FILTERS)){
+      if(categories.includes(selectedCategory)){selectedCategoryGroup=group;break}
+    }
+  }
+
   document.querySelectorAll('[data-product-filter]').forEach(button=>{
     const selected=button.dataset.productFilter===filter
-      ||(DEVELOPMENT_STATUSES.includes(filter)&&button.dataset.productFilter==='in_development');
+      ||(DEVELOPMENT_STATUSES.includes(filter)&&button.dataset.productFilter==='in_development')
+      ||button.dataset.productFilter===selectedCategoryGroup;
     button.setAttribute('aria-pressed',String(selected));
     const group=button.closest('.stat-card-group');
     if(group)group.classList.toggle('is-selected',selected);
+  });
+  document.querySelectorAll('[data-product-category]').forEach(button=>{
+    button.setAttribute('aria-pressed',String(button.dataset.productCategory===selectedCategory));
   });
   document.querySelectorAll('[data-development-status]').forEach(button=>{
     button.setAttribute('aria-pressed',String(button.dataset.developmentStatus===filter));
@@ -316,6 +499,14 @@ function selectProductFilter(filter){
 document.querySelectorAll('[data-product-filter]').forEach(button=>{
   button.addEventListener('click',()=>{
     const filter=button.dataset.productFilter;
+    selectProductFilter(filter);
+    loadDashboardProducts(filter);
+  });
+});
+
+document.querySelectorAll('[data-product-category]').forEach(button=>{
+  button.addEventListener('click',()=>{
+    const filter=`category:${button.dataset.productCategory}`;
     selectProductFilter(filter);
     loadDashboardProducts(filter);
   });
@@ -341,6 +532,21 @@ developmentStatusGroup.addEventListener('pointerleave',()=>{
 developmentStatusGroup.addEventListener('focusin',()=>setDevelopmentStatusMenuExpanded(true));
 developmentStatusGroup.addEventListener('focusout',event=>{
   if(!developmentStatusGroup.contains(event.relatedTarget))setDevelopmentStatusMenuExpanded(false);
+});
+
+document.querySelectorAll('.category-filter-group').forEach(group=>{
+  const trigger=group.querySelector('.stat-card');
+  const setCategoryMenuExpanded=expanded=>{
+    trigger.setAttribute('aria-expanded',String(expanded));
+  };
+  group.addEventListener('pointerenter',()=>setCategoryMenuExpanded(true));
+  group.addEventListener('pointerleave',()=>{
+    if(!group.contains(document.activeElement))setCategoryMenuExpanded(false);
+  });
+  group.addEventListener('focusin',()=>setCategoryMenuExpanded(true));
+  group.addEventListener('focusout',event=>{
+    if(!group.contains(event.relatedTarget))setCategoryMenuExpanded(false);
+  });
 });
 
 loadDashboardProducts('all');

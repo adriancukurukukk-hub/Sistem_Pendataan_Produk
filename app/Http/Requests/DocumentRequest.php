@@ -3,7 +3,6 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rules\File;
 
 class DocumentRequest extends FormRequest
 {
@@ -14,6 +13,6 @@ class DocumentRequest extends FormRequest
 
     public static function fileRules(string ...$presence): array
     {
-        return [...$presence, 'required', File::types(['pdf'])->max(10 * 1024), 'extensions:pdf'];
+        return [...$presence, 'required', 'file', 'max:10240'];
     }
 }

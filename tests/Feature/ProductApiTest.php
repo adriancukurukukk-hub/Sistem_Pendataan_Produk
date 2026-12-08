@@ -72,6 +72,25 @@ class ProductApiTest extends TestCase
         $this->assertDatabaseMissing('product_links', ['product_id' => $id]);
     }
 
+    public function test_product_form_can_save_full_detail_arrays(): void
+    {
+        $this->post('/api/products', $this->identity([
+        'name' => 'Robot Pintar',
+        'main_function' => 'Membantu proses belajar.',
+        '_team_members_json' => '[{"name":"Rani"}]',
+        '_source_links_json' => '["https://example.com/source"]',
+        '_demo_links_json' => '["https://example.com/demo"]',
+        '_tech_stack_json' => '{"languages":["PHP"],"frameworks":["Laravel"],"tools":["Git"]}',
+        '_hardware_components_json' => '[{"name":"ESP32","description":"Mengirim data."}]',
+        ]))->assertCreated()
+        ->assertJsonPath('data.main_function', 'Membantu proses belajar.')
+        ->assertJsonPath('data.team_members.0.name', 'Rani')
+        ->assertJsonPath('data.source_links.0', 'https://example.com/source')
+        ->assertJsonPath('data.demo_links.0', 'https://example.com/demo')
+        ->assertJsonPath('data.tech_stack.languages.0', 'PHP')
+        ->assertJsonPath('data.hardware_components.0.name', 'ESP32');
+    }
+
     public function test_validation_applies_to_merged_state_and_returns_json(): void
     {
         $this->post('/api/products')->assertUnprocessable()
@@ -119,30 +138,30 @@ class ProductApiTest extends TestCase
         $disk = Storage::fake('local');
         $created = $this->post('/api/products', $this->identity([
             'manual_book_available' => '1',
-            'manual_book_file' => $this->pdf('manual.pdf'),
-            'haki_file' => $this->pdf('bukti.pdf'),
+            'manual_book_file' => UploadedFile::fake()->createWithContent('manual.txt', 'manual content'),
+            'haki_file' => UploadedFile::fake()->createWithContent('bukti.docx', 'document content'),
         ]))->assertCreated()->assertJsonPath('data.manual_book_available', true)
-            ->assertJsonPath('data.documents.manual-book.original_name', 'manual.pdf')
-            ->assertJsonPath('data.documents.haki.original_name', 'bukti.pdf')
+            ->assertJsonPath('data.documents.manual-book.original_name', 'manual.txt')
+            ->assertJsonPath('data.documents.haki.original_name', 'bukti.docx')
             ->assertJsonMissingPath('data.documents.haki.path');
         $id = $created->json('data.id');
         $url = "/api/products/{$id}/documents";
         $files = $disk->allFiles();
         $this->assertCount(2, $files);
-        $this->get("{$url}/manual-book")->assertOk()->assertDownload('manual.pdf');
-        $this->get("{$url}/haki")->assertOk()->assertDownload('bukti.pdf');
+        $this->get("{$url}/manual-book")->assertOk()->assertDownload('manual.txt')
+            ->assertHeader('Content-Type', 'application/octet-stream');
+        $this->get("{$url}/haki")->assertOk()->assertDownload('bukti.docx')
+            ->assertHeader('Content-Type', 'application/octet-stream');
 
-        $this->post("{$url}/manual-book", ['file' => $this->pdf('manual-baru.pdf')])
-            ->assertOk()->assertJsonPath('data.original_name', 'manual-baru.pdf');
+        $this->post("{$url}/manual-book", ['file' => UploadedFile::fake()->createWithContent('manual-baru.txt', 'manual content')])
+            ->assertOk()->assertJsonPath('data.original_name', 'manual-baru.txt');
         $this->assertCount(2, $disk->allFiles());
         $this->assertCount(1, array_diff($files, $disk->allFiles()));
 
-        $this->post("{$url}/manual-book", ['file' => UploadedFile::fake()->create('kurang.pdf', 10241, 'application/pdf')])
+        $this->post("{$url}/manual-book", ['file' => UploadedFile::fake()->create('kurang.txt', 10241, 'text/plain')])
             ->assertUnprocessable()->assertJsonValidationErrors('file');
-        $plainText = UploadedFile::fake()->createWithContent('palsu.pdf', 'ordinary text');
-        $forgedPdf = new UploadedFile($plainText->getPathname(), 'palsu.pdf', 'application/pdf', test: true);
-        $this->post("{$url}/haki", ['file' => $forgedPdf])
-            ->assertUnprocessable()->assertJsonValidationErrors('file');
+        $this->post("{$url}/haki", ['file' => UploadedFile::fake()->createWithContent('catatan.txt', 'ordinary text')])
+            ->assertOk()->assertJsonPath('data.original_name', 'catatan.txt');
         $this->patchJson("/api/products/{$id}", ['manual_book_available' => false])
             ->assertUnprocessable()->assertJsonValidationErrors('manual_book_available');
 

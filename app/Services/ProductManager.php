@@ -131,7 +131,7 @@ class ProductManager
     ): ProductDocument {
         $document = $product->documents()->firstOrNew(['kind' => $kind]);
         $directory = "product-documents/{$product->id}";
-        $name = Str::uuid().'.pdf';
+        $name = Str::uuid();
         $written['local'][] = "{$directory}/{$name}";
         $path = Storage::disk('local')->putFileAs($directory, $file, $name);
         if ($path === false) {

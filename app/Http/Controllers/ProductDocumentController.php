@@ -26,7 +26,7 @@ class ProductDocumentController extends Controller
         abort_unless($disk->exists($document->path), 404);
 
         return $disk->download($document->path, $document->original_name, [
-            'Content-Type' => 'application/pdf',
+            'Content-Type' => 'application/octet-stream',
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
         ]);
