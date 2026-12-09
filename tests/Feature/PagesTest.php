@@ -2,10 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Tests\TestCase;
 
 class PagesTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(User::factory()->make(['name' => 'Administrator']));
+    }
+
     public function test_pages_share_navigation_and_use_svg_icons_instead_of_symbol_glyphs(): void
     {
         foreach (['/' => 'Dashboard', '/produk' => 'Data Produk', '/kategori' => 'Kategori'] as $uri => $title) {

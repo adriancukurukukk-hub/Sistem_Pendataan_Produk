@@ -74,6 +74,7 @@
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
 <?php endif; ?><span class="menu-text">Dashboard</span>
     </a>
+    <?php if(auth()->guard()->check()): ?>
     <a href="<?php echo e(route('pages.products')); ?>" class="<?php echo \Illuminate\Support\Arr::toCssClasses(['menu-products', 'active' => request()->routeIs('pages.products')]); ?>" data-tooltip="Data Produk" <?php if(request()->routeIs('pages.products')): ?> aria-current="page" <?php endif; ?>>
       <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
@@ -117,28 +118,6 @@
 <?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
 <?php endif; ?><span class="menu-text">Kategori</span>
-    </a>
-    <a href="<?php echo e(route('pages.product.identity')); ?>" class="<?php echo \Illuminate\Support\Arr::toCssClasses(['menu-identity', 'active' => request()->routeIs('pages.product.identity')]); ?>" data-tooltip="Identitas Produk" <?php if(request()->routeIs('pages.product.identity')): ?> aria-current="page" <?php endif; ?>>
-      <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
-<?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'id-card']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
-<?php $component->withName('icon'); ?>
-<?php if ($component->shouldRender()): ?>
-<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
-<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
-<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
-<?php endif; ?>
-<?php $component->withAttributes(['name' => 'id-card']); ?>
-<?php echo $__env->renderComponent(); ?>
-<?php endif; ?>
-<?php if (isset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
-<?php $attributes = $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
-<?php unset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
-<?php endif; ?>
-<?php if (isset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
-<?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
-<?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
-<?php endif; ?><span class="menu-text">Identitas Produk</span>
     </a>
     <a href="<?php echo e(route('pages.techstack')); ?>" class="<?php echo \Illuminate\Support\Arr::toCssClasses(['menu-techstack', 'active' => request()->routeIs('pages.techstack')]); ?>" data-tooltip="Techstack" <?php if(request()->routeIs('pages.techstack')): ?> aria-current="page" <?php endif; ?>>
       <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
@@ -184,11 +163,10 @@
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
 <?php endif; ?><span class="menu-text">Legalitas</span>
     </a>
+    <?php endif; ?>
     <button class="menu-theme" id="themeToggle" type="button" aria-label="Aktifkan mode gelap" aria-pressed="false" data-tooltip="Mode Gelap">
       <span class="theme-switch" aria-hidden="true">
-        <span class="theme-switch-stars"></span>
-        <span class="theme-switch-thumb">
-          <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
+        <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'sun','class' => 'theme-switch-sun']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('icon'); ?>
@@ -208,7 +186,7 @@
 <?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
 <?php endif; ?>
-          <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
+        <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'moon','class' => 'theme-switch-moon']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('icon'); ?>
@@ -228,19 +206,20 @@
 <?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
 <?php endif; ?>
-        </span>
       </span>
       <span class="menu-text" id="themeToggleLabel">Mode Gelap</span>
     </button>
   </nav>
 
+  <?php if(auth()->guard()->check()): ?>
   <div class="sidebar-footer">
     <div class="side-card"><b>Tips cepat</b><span>Klik kartu statistik atau grafik di dashboard untuk langsung membuka daftar produk yang sudah terfilter.</span></div>
     <div class="sidebar-user" aria-label="Profil pengguna">
-      <span class="sidebar-avatar" aria-hidden="true">A</span>
-      <span class="sidebar-user-copy"><strong>Administrator</strong><span>AI Center UCIC</span></span>
+      <span class="sidebar-avatar" aria-hidden="true"><?php echo e(strtoupper(substr(auth()->user()->name, 0, 1))); ?></span>
+      <span class="sidebar-user-copy"><strong><?php echo e(auth()->user()->name); ?></strong><span>AI Center UCIC</span></span>
     </div>
   </div>
+  <?php endif; ?>
 </aside>
 <button class="sidebar-overlay" id="sidebarOverlay" type="button" aria-label="Tutup menu" aria-hidden="true" tabindex="-1"></button>
 <?php /**PATH C:\laragon\www\Sistem_Pendataan_Produk\resources\views/partials/sidebar.blade.php ENDPATH**/ ?>

@@ -5,7 +5,8 @@
 <?php $__env->startSection('content'); ?>
   <section class="hero">
     <h1 id="greeting">Selamat datang</h1>
-    <p>Pantau semua produk perangkat keras dan perangkat lunak AI Center UCIC dalam satu tempat. Pantau progres, cari produk, dan tambahkan produk baru.</p>
+    <p>Pantau semua produk perangkat keras dan perangkat lunak AI Center UCIC, lihat progres, dan buka detail produk dalam satu tempat.</p>
+    <?php if(auth()->guard()->check()): ?>
     <div class="hero-actions">
       <a class="btn btn-yellow" href="<?php echo e(route('pages.products', ['add' => 1])); ?>"><?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
@@ -48,6 +49,7 @@
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
 <?php endif; ?></a>
     </div>
+    <?php endif; ?>
     <svg class="circuit" viewBox="0 0 400 190" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
       <path class="c-yellow" d="M60 70H250M120 70L170 120H300"/>
       <path class="c-yellow flow" style="stroke:#fff" d="M60 70H250M120 70L170 120H300"/>
@@ -187,6 +189,7 @@
   <section class="card dashboard-products" id="dashboardProductsSection" aria-labelledby="dashboardProductTitle">
     <div class="content-header">
       <div><h3 id="dashboardProductTitle">Semua Produk</h3><p id="dashboardProductSummary">Memuat daftar produk...</p></div>
+      <?php if(auth()->guard()->check()): ?>
       <a class="btn btn-light" href="<?php echo e(route('pages.products')); ?>">Kelola data produk <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'arrow-right']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -207,6 +210,7 @@
 <?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
 <?php endif; ?></a>
+      <?php endif; ?>
     </div>
     <div class="dashboard-products-wrap loading" id="dashboardProductsWrap">
       <div class="dashboard-product-grid" id="dashboardProductGrid"></div>
@@ -217,7 +221,7 @@
   <section class="grid2">
     <div class="card">
       <h3>Progres produk</h3>
-      <p class="sub">Klik salah satu status untuk membuka daftar produk dengan status tersebut.</p>
+      <p class="sub"><?php if(auth()->guard()->check()): ?> Klik salah satu status untuk membuka daftar produk dengan status tersebut. <?php else: ?> Pilih status untuk melihat produk yang sesuai di dashboard. <?php endif; ?></p>
       <div id="bars"></div>
       <div style="height:18px"></div>
       <div class="donut-wrap">
@@ -261,6 +265,7 @@
   <div class="modal-body product-detail-body" id="dashboardProductDetail"></div>
   <div class="modal-foot">
     <button class="btn btn-light" type="button" data-detail-close>Tutup</button>
+    <?php if(auth()->guard()->check()): ?>
     <a class="btn btn-primary" id="dashboardProductEdit" href="#">Edit produk <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'arrow-right']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -281,6 +286,7 @@
 <?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
 <?php endif; ?></a>
+    <?php endif; ?>
   </div>
 </dialog>
 <?php $__env->stopSection(); ?>
@@ -327,7 +333,10 @@ function render(d){
   });
 
   const entries=Object.entries(d.by_status),max=Math.max(1,...entries.map(([,n])=>n));
-  $('bars').innerHTML=entries.map(([k,n])=>`<a class="bar-row" href="${APP.pages.products}?development_status=${encodeURIComponent(k)}"><span>${esc(k)}</span><span class="bar-track"><span class="bar-fill" style="display:block;background:${COLORS[k]||'#cbd5e1'}" data-w="${n/max*100}"></span></span><b>${n}</b></a>`).join('');
+  $('bars').innerHTML=entries.map(([k,n])=>APP.authenticated
+    ?`<a class="bar-row" href="${APP.pages.products}?development_status=${encodeURIComponent(k)}"><span>${esc(k)}</span><span class="bar-track"><span class="bar-fill" style="display:block;background:${COLORS[k]||'#cbd5e1'}" data-w="${n/max*100}"></span></span><b>${n}</b></a>`
+    :`<button class="bar-row" type="button" data-dashboard-status="${esc(k)}"><span>${esc(k)}</span><span class="bar-track"><span class="bar-fill" style="display:block;background:${COLORS[k]||'#cbd5e1'}" data-w="${n/max*100}"></span></span><b>${n}</b></button>`
+  ).join('');
   requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('.bar-fill').forEach(b=>b.style.width=b.dataset.w+'%')));
 
   let acc=0;const tot=d.total||1;
@@ -400,7 +409,7 @@ function renderProductDetail(product){
   const statusClass=PRODUCT_STATUS_CLASS[product.development_status]||'prototype';
 
   $('dashboardDetailTitle').textContent=product.name;
-  $('dashboardProductEdit').href=`${APP.pages.products}?edit=${encodeURIComponent(product.id)}`;
+  if($('dashboardProductEdit'))$('dashboardProductEdit').href=`${APP.pages.products}?edit=${encodeURIComponent(product.id)}`;
   $('dashboardProductDetail').innerHTML=`
     <div class="product-detail-hero">
       <div class="product-detail-image">${product.image_url?`<img src="${esc(product.image_url)}" alt="Gambar ${esc(product.name)}">`:icon('package')}</div>
@@ -518,6 +527,14 @@ document.querySelectorAll('[data-development-status]').forEach(button=>{
     selectProductFilter(status);
     loadDashboardProducts(status);
   });
+});
+
+$('bars').addEventListener('click',event=>{
+  const button=event.target.closest('[data-dashboard-status]');
+  if(!button)return;
+  const status=button.dataset.dashboardStatus;
+  selectProductFilter(status);
+  loadDashboardProducts(status);
 });
 
 const developmentStatusGroup=$('developmentStatusGroup');
