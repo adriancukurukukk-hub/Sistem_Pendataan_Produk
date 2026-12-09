@@ -13,22 +13,6 @@
     button,input{font:inherit}
     a{color:inherit}
     .auth-shell{width:min(1040px,100%);min-height:650px;display:grid;grid-template-columns:1fr 1fr;overflow:hidden;border:1px solid rgba(226,233,243,.9);border-radius:28px;background:var(--paper);box-shadow:0 32px 90px rgba(24,56,94,.17);animation:shell-arrive .7s cubic-bezier(.16,1,.3,1) both}
-    .auth-shell.is-login .auth-story{grid-column:2;grid-row:1}
-    .auth-shell.is-login .auth-main{grid-column:1;grid-row:1}
-    .auth-shell.is-transitioning.is-login .auth-story{animation:story-panel-from-left .55s cubic-bezier(.16,1,.3,1) both}
-    .auth-shell.is-transitioning.is-login .auth-main{animation:main-panel-from-right .55s cubic-bezier(.16,1,.3,1) both}
-    .auth-shell.is-transitioning.is-login .brand,.auth-shell.is-transitioning.is-login .story-copy,.auth-shell.is-transitioning.is-login .story-points{animation:text-from-left .42s .04s cubic-bezier(.16,1,.3,1) both}
-    .auth-shell.is-transitioning.is-login .auth-eyebrow,.auth-shell.is-transitioning.is-login .auth-title,.auth-shell.is-transitioning.is-login .auth-subtitle,.auth-shell.is-transitioning.is-login .auth-tabs,.auth-shell.is-transitioning.is-login .auth-form-stage,.auth-shell.is-transitioning.is-login .auth-footnote{animation:text-from-right .42s .04s cubic-bezier(.16,1,.3,1) both}
-    .auth-shell.is-transitioning:not(.is-login) .auth-story{animation:story-panel-from-right .55s cubic-bezier(.16,1,.3,1) both}
-    .auth-shell.is-transitioning:not(.is-login) .auth-main{animation:main-panel-from-left .55s cubic-bezier(.16,1,.3,1) both}
-    .auth-shell.is-transitioning:not(.is-login) .brand,.auth-shell.is-transitioning:not(.is-login) .story-copy,.auth-shell.is-transitioning:not(.is-login) .story-points{animation:text-from-right .42s .04s cubic-bezier(.16,1,.3,1) both}
-    .auth-shell.is-transitioning:not(.is-login) .auth-eyebrow,.auth-shell.is-transitioning:not(.is-login) .auth-title,.auth-shell.is-transitioning:not(.is-login) .auth-subtitle,.auth-shell.is-transitioning:not(.is-login) .auth-tabs,.auth-shell.is-transitioning:not(.is-login) .auth-form-stage,.auth-shell.is-transitioning:not(.is-login) .auth-footnote{animation:text-from-left .42s .04s cubic-bezier(.16,1,.3,1) both}
-    @keyframes story-panel-from-left{from{transform:translateX(-100%)}to{transform:none}}
-    @keyframes main-panel-from-right{from{transform:translateX(100%)}to{transform:none}}
-    @keyframes story-panel-from-right{from{transform:translateX(100%)}to{transform:none}}
-    @keyframes main-panel-from-left{from{transform:translateX(-100%)}to{transform:none}}
-    @keyframes text-from-left{from{opacity:.55;transform:translateX(-18px)}to{opacity:1;transform:none}}
-    @keyframes text-from-right{from{opacity:.55;transform:translateX(18px)}to{opacity:1;transform:none}}
     @keyframes shell-arrive{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
     .auth-story{position:relative;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;padding:44px;background:radial-gradient(ellipse at 88% 14%,rgba(97,157,240,.3),transparent 34%),linear-gradient(145deg,#173e6b,#102c48 76%);color:#fff}
     .auth-story::before,.auth-story::after{position:absolute;content:"";border:1px solid rgba(255,255,255,.11);border-radius:50%;pointer-events:none}
@@ -37,7 +21,7 @@
     @keyframes orbit{to{transform:rotate(360deg)}}
     .brand{position:relative;z-index:1;display:flex;align-items:center;gap:14px;text-decoration:none}
     .brand-mark{width:53px;height:53px;overflow:hidden;border-radius:15px;background:#fff;box-shadow:0 9px 26px rgba(0,0,0,.2)}
-    .brand-mark .logo-mark-image{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
+    .brand-mark img{width:100%;height:100%;object-fit:cover}
     .brand-copy strong,.brand-copy span{display:block}
     .brand-copy strong{font-size:12px;letter-spacing:.15em}
     .brand-copy span{margin-top:4px;color:#c2d7f0;font-size:11px;letter-spacing:.09em}
@@ -55,12 +39,12 @@
     .theme-toggle svg,.submit-button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     .auth-eyebrow{margin:0 0 8px;color:var(--blue);font-size:11px;font-weight:750;letter-spacing:.13em;text-transform:uppercase}
     .auth-title{margin:0;font-size:34px;letter-spacing:-.04em}
-    .auth-subtitle{min-height:44px;margin:11px 0 24px;color:var(--muted);font-size:13px;line-height:1.65}
+    .auth-subtitle{min-height:42px;margin:11px 0 24px;color:var(--muted);font-size:13px;line-height:1.65}
     .auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:25px;padding:4px;border:1px solid var(--line);border-radius:13px;background:#f4f7fb}
     .auth-tab{padding:10px 12px;border-radius:9px;color:#76849a;font-size:12px;font-weight:700;text-align:center;text-decoration:none;transition:color .22s ease}
     .auth-tab.is-active{background:var(--paper);color:var(--deep);box-shadow:0 2px 8px rgba(21,48,81,.1);animation:tab-arrive .34s cubic-bezier(.16,1,.3,1) both}
     @keyframes tab-arrive{from{opacity:.55;transform:translateY(3px) scale(.97)}to{opacity:1;transform:none}}
-    .auth-form-stage{position:relative;min-height:415px}
+    .auth-form-stage{position:relative;min-height:345px}
     .auth-form{display:grid;align-content:start;gap:17px}
     .auth-form:not(.is-active){position:absolute;inset:0;visibility:hidden;opacity:0;pointer-events:none;transform:translateX(20px)}
     .auth-form.is-active{position:relative;visibility:visible;opacity:1;transform:none;animation:form-arrive .4s cubic-bezier(.16,1,.3,1) both}
@@ -88,21 +72,24 @@
     html[data-theme="dark"] .auth-title,html[data-theme="dark"] .field label{color:#eaf3ff}
     html[data-theme="dark"] .field input{background:#0b1524;border-color:#263b52;color:#eaf3ff}
     html[data-theme="dark"] .field input:focus{border-color:#36dfff;box-shadow:0 0 0 4px rgba(54,223,255,.1)}
-    @media(max-width:760px){body{padding:16px}.auth-shell{width:min(510px,100%);min-height:0;grid-template-columns:1fr;border-radius:22px}.auth-shell.is-login .auth-story,.auth-shell.is-login .auth-main{grid-column:1;grid-row:auto}.auth-shell.is-transitioning .auth-story,.auth-shell.is-transitioning .auth-main,.auth-shell.is-transitioning .brand,.auth-shell.is-transitioning .story-copy,.auth-shell.is-transitioning .story-points,.auth-shell.is-transitioning .auth-eyebrow,.auth-shell.is-transitioning .auth-title,.auth-shell.is-transitioning .auth-subtitle,.auth-shell.is-transitioning .auth-tabs,.auth-shell.is-transitioning .auth-form-stage,.auth-shell.is-transitioning .auth-footnote{animation:none}.auth-story{min-height:205px;padding:23px 25px}.brand-mark{width:44px;height:44px;border-radius:12px}.story-copy{margin:26px 0 5px}.story-kicker{margin-bottom:9px;font-size:9px}.story-copy h1{font-size:28px}.story-copy p{margin-top:8px;font-size:12px;line-height:1.55}.story-points{display:none}.auth-main{padding:35px 27px 32px}.theme-toggle{top:17px;right:17px;width:38px;height:38px}.auth-title{min-height:76px;font-size:29px}.auth-subtitle{margin:8px 0 19px}.auth-footnote{min-height:38px}.auth-tabs{margin-bottom:20px}}
-    @media(max-width:380px){body{padding:9px}.auth-story{padding:20px}.auth-main{padding:30px 20px}.auth-subtitle{min-height:66px}.auth-form-stage{min-height:430px}.auth-footnote{min-height:57px}.story-copy h1{font-size:25px}}
+    @media(max-width:760px){body{padding:16px}.auth-shell{width:min(510px,100%);min-height:0;grid-template-columns:1fr;border-radius:22px}.auth-story{min-height:205px;padding:23px 25px}.brand-mark{width:44px;height:44px;border-radius:12px}.story-copy{margin:26px 0 5px}.story-kicker{margin-bottom:9px;font-size:9px}.story-copy h1{font-size:28px}.story-copy p{margin-top:8px;font-size:12px;line-height:1.55}.story-points{display:none}.auth-main{padding:35px 27px 32px}.theme-toggle{top:17px;right:17px;width:38px;height:38px}.auth-title{font-size:29px}.auth-subtitle{margin:8px 0 19px}.auth-tabs{margin-bottom:20px}}
+    @media(max-width:380px){body{padding:9px}.auth-story{padding:20px}.auth-main{padding:30px 20px}.auth-form-stage{min-height:360px}.story-copy h1{font-size:25px}}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
   </style>
 </head>
 <body>
-  <main class="auth-shell {{ $mode === 'login' ? 'is-login' : '' }}">
+  <main class="auth-shell">
     <section class="auth-story" aria-label="Tentang Sistem Pendataan Produk">
       <a class="brand" href="{{ route('pages.dashboard') }}" aria-label="AI Center UCIC - Dashboard">
-        <span class="brand-mark"><img src="{{ asset('images/ai-center-logo-ucic.png') }}" alt="" class="logo-mark-image"></span>
-        <span class="brand-copy"><strong>AI CENTER UCIC</strong><span>SISTEM PENDATAAN PRODUK</span></span>
+
+        <span class="brand-mark">
+    <img src="{{ asset('images/logo-cut.png') }}" alt="AI Center UCIC">
+        </span>
+
       </a>
       <div class="story-copy">
         <span class="story-kicker">Satu ruang untuk inovasi</span>
-        <h1>Ide hebat, tersusun lebih baik.</h1>
+        <h1>Ide gila, jadi nyata.</h1>
         <p>Kelola perjalanan produk AI Center UCIC — dari ide pertama sampai karya yang siap digunakan.</p>
       </div>
       <div class="story-points"><span><i></i> Produk lebih terorganisasi</span><span><i></i> Detail selalu mudah ditemukan</span></div>
@@ -170,20 +157,13 @@
   <script>
     const authTabs=document.querySelectorAll('[data-auth-switch]');
     const authForms=document.querySelectorAll('[data-auth-form]');
-    const authShell=document.querySelector('.auth-shell');
     const authTitle=document.getElementById('authTitle');
     const authSubtitle=document.getElementById('authSubtitle');
     const authFootnote=document.getElementById('authFootnote');
     const authThemeToggle=document.getElementById('authThemeToggle');
-    let authTransitionTimer;
 
     function setAuthMode(mode){
       const registering=mode==='register';
-      if(authShell.classList.contains('is-login')===!registering)return;
-      authShell.classList.toggle('is-login',!registering);
-      authShell.classList.add('is-transitioning');
-      window.clearTimeout(authTransitionTimer);
-      authTransitionTimer=window.setTimeout(()=>authShell.classList.remove('is-transitioning'),600);
       authForms.forEach(form=>{
         const active=form.dataset.authForm===mode;
         form.classList.toggle('is-active',active);

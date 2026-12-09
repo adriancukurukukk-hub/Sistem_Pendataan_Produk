@@ -7,7 +7,7 @@
 @section('content')
   <section class="hero">
     <h1 id="greeting">Selamat datang</h1>
-    <p>Pantau semua produk perangkat keras dan perangkat lunak AI Center UCIC, lihat progres, dan buka detail produk dalam satu tempat.</p>
+    <p>Jelajahi berbagai inovasi dan produk unggulan AI CENTER, yang lengkap dengan informasi, teknologi serta pencapaian yang menjadi kebanggan kami.</p>
     @auth
     <div class="hero-actions">
       <a class="btn btn-yellow" href="{{ route('pages.products', ['add' => 1]) }}"><x-icon name="plus" /> Tambah produk</a>
