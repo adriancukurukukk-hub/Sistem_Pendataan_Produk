@@ -75,6 +75,29 @@
 <?php endif; ?><span class="menu-text">Dashboard</span>
     </a>
     <?php if(auth()->guard()->check()): ?>
+    <a href="<?php echo e(route('pages.finance')); ?>" class="<?php echo \Illuminate\Support\Arr::toCssClasses(['menu-finance', 'active' => request()->routeIs('pages.finance')]); ?>" data-tooltip="Rencana Keuangan" <?php if(request()->routeIs('pages.finance')): ?> aria-current="page" <?php endif; ?>>
+      <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'wallet']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('icon'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['name' => 'wallet']); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
+<?php $attributes = $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
+<?php unset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
+<?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
+<?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
+<?php endif; ?><span class="menu-text">Rencana Keuangan</span>
+    </a>
+    <?php if(auth()->user()->isAdministrator()): ?>
     <a href="<?php echo e(route('pages.products')); ?>" class="<?php echo \Illuminate\Support\Arr::toCssClasses(['menu-products', 'active' => request()->routeIs('pages.products')]); ?>" data-tooltip="Data Produk" <?php if(request()->routeIs('pages.products')): ?> aria-current="page" <?php endif; ?>>
       <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
@@ -163,6 +186,7 @@
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
 <?php endif; ?><span class="menu-text">Legalitas</span>
     </a>
+    <?php endif; ?>
     <?php endif; ?>
     <button class="menu-theme" id="themeToggle" type="button" aria-label="Aktifkan mode gelap" aria-pressed="false" data-tooltip="Mode Gelap">
       <span class="theme-switch" aria-hidden="true">

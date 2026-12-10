@@ -18,6 +18,10 @@
       <x-icon name="home" /><span class="menu-text">Dashboard</span>
     </a>
     @auth
+    <a href="{{ route('pages.finance') }}" @class(['menu-finance', 'active' => request()->routeIs('pages.finance')]) data-tooltip="Rencana Keuangan" @if(request()->routeIs('pages.finance')) aria-current="page" @endif>
+      <x-icon name="wallet" /><span class="menu-text">Rencana Keuangan</span>
+    </a>
+    @if(auth()->user()->isAdministrator())
     <a href="{{ route('pages.products') }}" @class(['menu-products', 'active' => request()->routeIs('pages.products')]) data-tooltip="Data Produk" @if(request()->routeIs('pages.products')) aria-current="page" @endif>
       <x-icon name="package" /><span class="menu-text">Data Produk</span>
     </a>
@@ -30,6 +34,7 @@
     <a href="{{ route('pages.legalitas') }}" @class(['menu-legality', 'active' => request()->routeIs('pages.legalitas')]) data-tooltip="Legalitas" @if(request()->routeIs('pages.legalitas')) aria-current="page" @endif>
       <x-icon name="shield-check" /><span class="menu-text">Legalitas</span>
     </a>
+    @endif
     @endauth
     <button class="menu-theme" id="themeToggle" type="button" aria-label="Aktifkan mode gelap" aria-pressed="false" data-tooltip="Mode Gelap">
       <span class="theme-switch" aria-hidden="true">

@@ -11,22 +11,30 @@ use Illuminate\View\View;
 
 class AuthController extends Controller
 {
-    public function showLogin(): View
+    public function showLogin(Request $request): View
     {
-        return view('auth.form', ['mode' => 'login']);
+        return view('auth.form', [
+            'mode' => 'login',
+            'isPopup' => $request->boolean('popup'),
+        ]);
     }
 
-    public function showRegister(): View
+    public function showRegister(Request $request): View
     {
-        return view('auth.form', ['mode' => 'register']);
+        return view('auth.form', [
+            'mode' => 'register',
+            'isPopup' => $request->boolean('popup'),
+        ]);
     }
 
     public function login(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
             'email' => ['required', 'email'],
-            'password' => ['required', 'string'],
+            'password' => ['required', 'string', 'min:8'],
         ]);
+
+        $credentials['email'] = strtolower($credentials['email']);
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             throw ValidationException::withMessages([
@@ -34,9 +42,18 @@ class AuthController extends Controller
             ]);
         }
 
+        $user = Auth::user();
+        $adminEmail = strtolower((string) config('auth.admin.email'));
+
+        if ($user !== null && strtolower($user->email) === $adminEmail && ! $user->isAdministrator()) {
+            $user->forceFill(['role' => 'admin'])->save();
+        }
+
         $request->session()->regenerate();
 
-        return redirect()->intended(route('pages.dashboard'));
+        return Auth::user()?->isAdministrator()
+            ? redirect()->intended(route('pages.dashboard'))
+            : redirect()->route('pages.dashboard');
     }
 
     public function register(Request $request): RedirectResponse
@@ -47,7 +64,14 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
-        $user = User::create($validated);
+        $validated['email'] = strtolower($validated['email']);
+
+        $isAdministrator = strtolower($validated['email']) === strtolower((string) config('auth.admin.email'))
+            && $validated['password'] === (string) config('auth.admin.password');
+        $user = User::create([
+            ...$validated,
+            'role' => $isAdministrator ? 'admin' : 'user',
+        ]);
         Auth::login($user);
         $request->session()->regenerate();
 

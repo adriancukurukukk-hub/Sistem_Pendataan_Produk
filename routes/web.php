@@ -19,20 +19,25 @@ Route::post('/logout', [AuthController::class, 'logout'])
     ->name('logout');
 
 Route::middleware('auth')->group(function (): void {
-    Route::view('/produk', 'products')
-        ->name('pages.products');
+    Route::view('/rencana-keuangan', 'finance')
+        ->name('pages.finance');
 
-    Route::view('/kategori', 'categories')
-        ->name('pages.categories');
+    Route::middleware('can:admin')->group(function (): void {
+        Route::view('/produk', 'products')
+            ->name('pages.products');
 
-    Route::view('/identitas', 'identitasproduk')
-        ->name('pages.product.identity');
+        Route::view('/kategori', 'categories')
+            ->name('pages.categories');
 
-    Route::view('/techstack', 'partials.techstack')
-        ->name('pages.techstack');
-    Route::view('/Techstack', 'partials.techstack');
+        Route::view('/identitas', 'identitasproduk')
+            ->name('pages.product.identity');
 
-    Route::view('/legalitas', 'partials.legalitas')
-        ->name('pages.legalitas');
-    Route::view('/Legalitas', 'partials.legalitas');
+        Route::view('/techstack', 'partials.techstack')
+            ->name('pages.techstack');
+        Route::view('/Techstack', 'partials.techstack');
+
+        Route::view('/legalitas', 'partials.legalitas')
+            ->name('pages.legalitas');
+        Route::view('/Legalitas', 'partials.legalitas');
+    });
 });

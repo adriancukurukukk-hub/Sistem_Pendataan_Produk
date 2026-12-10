@@ -34,25 +34,74 @@ class AuthenticationTest extends TestCase
 
         $this->assertAuthenticated();
         $this->assertDatabaseHas('users', ['email' => 'ayu@example.test']);
-        $this->assertTrue(Hash::check('a-strong-password', User::where('email', 'ayu@example.test')->firstOrFail()->password));
-        $this->get(route('pages.products'))->assertOk();
+        $user = User::where('email', 'ayu@example.test')->firstOrFail();
+        $this->assertSame('user', $user->role);
+        $this->assertTrue(Hash::check('a-strong-password', $user->password));
+        $this->get(route('pages.products'))->assertForbidden();
+
+        $this->post(route('logout'))->assertRedirect(route('pages.dashboard'));
+        $this->post(route('login.store'), [
+            'email' => 'ayu@example.test',
+            'password' => 'a-strong-password',
+        ])->assertRedirect(route('pages.dashboard'));
+        $this->assertAuthenticatedAs($user);
     }
 
-    public function test_login_redirects_to_the_requested_management_page_and_logout_clears_the_session(): void
+    public function test_registered_user_can_login_and_logout_without_admin_access(): void
     {
         $user = User::factory()->create(['password' => 'a-strong-password']);
 
-        $this->get(route('pages.products'))->assertRedirect(route('login'));
         $this->post(route('login.store'), [
             'email' => $user->email,
             'password' => 'a-strong-password',
-        ])->assertRedirect(route('pages.products'));
+        ])->assertRedirect(route('pages.dashboard'));
 
         $this->assertAuthenticatedAs($user);
         Auth::forgetGuards();
-        $this->getJson('/api/categories')->assertOk()->assertJsonPath('meta.total', 5);
+        $this->getJson('/api/categories')->assertForbidden();
         $this->post(route('logout'))->assertRedirect(route('pages.dashboard'));
         $this->assertGuest();
         $this->get(route('pages.products'))->assertRedirect(route('login'));
+    }
+
+    public function test_unknown_login_account_is_rejected_without_creating_a_user(): void
+    {
+        $this->from(route('login'))->post(route('login.store'), [
+            'email' => 'unknown@example.test',
+            'password' => 'a-strong-password',
+        ])->assertRedirect(route('login'))
+            ->assertSessionHasErrors('email');
+
+        $this->assertDatabaseMissing('users', ['email' => 'unknown@example.test']);
+    }
+
+    public function test_configured_admin_can_login_using_a_hashed_database_password(): void
+    {
+        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+        $adminEmail = strtolower((string) config('auth.admin.email'));
+        $adminPassword = (string) config('auth.admin.password');
+        $admin = User::where('email', $adminEmail)->firstOrFail();
+
+        $this->post(route('login.store'), [
+            'email' => $adminEmail,
+            'password' => $adminPassword,
+        ])->assertRedirect(route('pages.dashboard'));
+
+        $this->assertAuthenticatedAs($admin);
+        $this->assertTrue(Hash::check($adminPassword, $admin->fresh()->password));
+        $this->get(route('pages.products'))->assertOk();
+    }
+
+    public function test_radial_login_and_register_views_only_render_the_selected_form(): void
+    {
+        $this->get(route('login', ['popup' => 1]))
+            ->assertOk()
+            ->assertSee('action="'.route('login.store').'"', false)
+            ->assertDontSee('action="'.route('register.store').'"', false);
+
+        $this->get(route('register', ['popup' => 1]))
+            ->assertOk()
+            ->assertSee('action="'.route('register.store').'"', false)
+            ->assertDontSee('action="'.route('login.store').'"', false);
     }
 }

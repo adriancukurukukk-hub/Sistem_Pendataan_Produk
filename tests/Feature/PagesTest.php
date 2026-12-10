@@ -11,7 +11,7 @@ class PagesTest extends TestCase
     {
         parent::setUp();
 
-        $this->actingAs(User::factory()->make(['name' => 'Administrator']));
+        $this->actingAs(User::factory()->make(['name' => 'Administrator', 'role' => 'admin']));
     }
 
     public function test_pages_share_navigation_and_use_svg_icons_instead_of_symbol_glyphs(): void
@@ -65,7 +65,6 @@ class PagesTest extends TestCase
             ->assertSee('aria-pressed="false"', false)
             ->assertSee('id="themeToggleLabel">Mode Gelap</span>', false)
             ->assertSee('data-tooltip="Data Produk"', false)
-            ->assertSee('<use href="#i-id-card"/>', false)
             ->assertSee('aria-current="page"', false)
             ->assertSee('Administrator');
     }

@@ -17,7 +17,7 @@ class ProductApiTest extends TestCase
     {
         parent::setUp();
 
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
     }
 
     public function test_products_include_related_data_and_can_be_searched_filtered_and_paginated(): void

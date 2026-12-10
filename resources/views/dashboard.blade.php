@@ -7,12 +7,14 @@
 @section('content')
   <section class="hero">
     <h1 id="greeting">Selamat datang</h1>
-    <p>Jelajahi berbagai inovasi dan produk unggulan AI CENTER, yang lengkap dengan informasi, teknologi serta pencapaian yang menjadi kebanggan kami.</p>
+    <span class="greeting-subtitle" id="greetingSubtitle">Selamat datang di UCIC AI Center.</span>
     @auth
+    @if(auth()->user()->isAdministrator())
     <div class="hero-actions">
       <a class="btn btn-yellow" href="{{ route('pages.products', ['add' => 1]) }}"><x-icon name="plus" /> Tambah produk</a>
       <a class="btn btn-ghost" href="{{ route('pages.products') }}">Lihat data produk <x-icon name="arrow-right" /></a>
     </div>
+    @endif
     @endauth
     <svg class="circuit" viewBox="0 0 400 190" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
       <path class="c-yellow" d="M60 70H250M120 70L170 120H300"/>
@@ -25,6 +27,90 @@
       <circle class="node-w node-pulse" cx="300" cy="175" r="11" style="animation-delay:-1.2s"/>
     </svg>
   </section>
+
+  @guest
+  <dialog class="auth-popup" id="authPopup" aria-label="Masuk atau daftar">
+    <div class="auth-choice" id="authChoice">
+      <h2 class="auth-choice-title">UCIC AI CENTER</h2>
+      <div class="auth-radial">
+        <span class="auth-orbit" aria-hidden="true"></span>
+        <button class="auth-radial-logo-button" id="authRadialLogo" type="button" aria-label="Tampilkan pilihan" aria-expanded="false">
+          <img class="auth-radial-logo" src="{{ asset('images/logo-cut.png') }}" alt="Logo UCIC AI Center">
+        </button>
+        <button class="auth-radial-option auth-radial-login" type="button" data-auth-choice="login">Masuk</button>
+        <button class="auth-radial-option auth-radial-register" type="button" data-auth-choice="register">Daftar</button>
+        <button class="auth-radial-option auth-radial-home" type="button" data-auth-choice="home">Kembali ke halaman utama</button>
+      </div>
+    </div>
+    <div class="auth-popup-form" id="authPopupForm" hidden>
+      <button class="auth-popup-back" type="button" id="authPopupBack">← Kembali ke pilihan</button>
+      <iframe title="Form masuk atau daftar" src="{{ route('login', ['popup' => 1]) }}"></iframe>
+    </div>
+  </dialog>
+  <script>
+    document.addEventListener('DOMContentLoaded',()=>{
+      const popup=document.getElementById('authPopup');
+      const choice=document.getElementById('authChoice');
+      const form=document.getElementById('authPopupForm');
+      const frame=form.querySelector('iframe');
+      const radialLogo=document.getElementById('authRadialLogo');
+      let menuHideTimer;
+      const revealChoices=()=>{
+        window.clearTimeout(menuHideTimer);
+        choice.classList.add('is-revealed');
+        radialLogo.setAttribute('aria-expanded','true');
+      };
+      const hideChoices=()=>{
+        window.clearTimeout(menuHideTimer);
+        menuHideTimer=window.setTimeout(()=>{
+          if(choice.matches(':hover')||choice.contains(document.activeElement))return;
+          choice.classList.remove('is-revealed');
+          radialLogo.setAttribute('aria-expanded','false');
+        },380);
+      };
+      radialLogo.addEventListener('pointerenter',revealChoices);
+      radialLogo.addEventListener('focus',revealChoices);
+      radialLogo.addEventListener('click',revealChoices);
+      choice.addEventListener('pointerleave',hideChoices);
+      choice.addEventListener('focusout',event=>{
+        if(!choice.contains(event.relatedTarget))hideChoices();
+      });
+      const showAuthForm=mode=>{
+        frame.src=mode==='register'?@json(route('register', ['popup' => 1])):@json(route('login', ['popup' => 1]));
+        choice.hidden=true;
+        form.hidden=false;
+        popup.classList.add('is-authenticating');
+      };
+      document.querySelectorAll('[data-auth-choice]').forEach(button=>button.addEventListener('click',()=>{
+        if(button.dataset.authChoice==='home'){
+          popup.close();
+          return;
+        }
+        showAuthForm(button.dataset.authChoice);
+      }));
+      document.getElementById('authPopupBack').addEventListener('click',()=>{
+        form.hidden=true;
+        choice.hidden=false;
+        popup.classList.remove('is-authenticating');
+      });
+      document.querySelectorAll('[data-auth-open]').forEach(link=>link.addEventListener('click',event=>{
+        event.preventDefault();
+        showAuthForm(link.dataset.authOpen==='register'?'register':'login');
+      }));
+      frame.addEventListener('load',()=>{
+        try { if(frame.contentWindow.location.pathname===@json(route('pages.dashboard', [], false))) window.location.reload(); } catch {}
+      });
+      popup.addEventListener('close',()=>{
+        form.hidden=true;
+        choice.hidden=false;
+        popup.classList.remove('is-authenticating');
+        choice.classList.remove('is-revealed');
+        radialLogo.setAttribute('aria-expanded','false');
+      });
+      popup.showModal();
+    });
+  </script>
+  @endguest
 
   <section class="stats" aria-label="Filter produk">
     <button class="stat-card" type="button" data-product-filter="all" aria-pressed="true">
@@ -78,7 +164,9 @@
     <div class="content-header">
       <div><h3 id="dashboardProductTitle">Semua Produk</h3><p id="dashboardProductSummary">Memuat daftar produk...</p></div>
       @auth
+      @if(auth()->user()->isAdministrator())
       <a class="btn btn-light" href="{{ route('pages.products') }}">Kelola data produk <x-icon name="arrow-right" /></a>
+      @endif
       @endauth
     </div>
     <div class="dashboard-products-wrap loading" id="dashboardProductsWrap">
@@ -90,7 +178,7 @@
   <section class="grid2">
     <div class="card">
       <h3>Progres produk</h3>
-      <p class="sub">@auth Klik salah satu status untuk membuka daftar produk dengan status tersebut. @else Pilih status untuk melihat produk yang sesuai di dashboard. @endauth</p>
+    <p class="sub">Klik status untuk memfilter produk di dashboard.</p>
       <div id="bars"></div>
       <div style="height:18px"></div>
       <div class="donut-wrap">
@@ -115,9 +203,9 @@
   <div class="modal-body product-detail-body" id="dashboardProductDetail"></div>
   <div class="modal-foot">
     <button class="btn btn-light" type="button" data-detail-close>Tutup</button>
-    @auth
+    @if(auth()->check() && auth()->user()->isAdministrator())
     <a class="btn btn-primary" id="dashboardProductEdit" href="#">Edit produk <x-icon name="arrow-right" /></a>
-    @endauth
+    @endif
   </div>
 </dialog>
 @endsection
@@ -164,7 +252,7 @@ function render(d){
   });
 
   const entries=Object.entries(d.by_status),max=Math.max(1,...entries.map(([,n])=>n));
-  $('bars').innerHTML=entries.map(([k,n])=>APP.authenticated
+  $('bars').innerHTML=entries.map(([k,n])=>APP.userIsAdmin
     ?`<a class="bar-row" href="${APP.pages.products}?development_status=${encodeURIComponent(k)}"><span>${esc(k)}</span><span class="bar-track"><span class="bar-fill" style="display:block;background:${COLORS[k]||'#cbd5e1'}" data-w="${n/max*100}"></span></span><b>${n}</b></a>`
     :`<button class="bar-row" type="button" data-dashboard-status="${esc(k)}"><span>${esc(k)}</span><span class="bar-track"><span class="bar-fill" style="display:block;background:${COLORS[k]||'#cbd5e1'}" data-w="${n/max*100}"></span></span><b>${n}</b></button>`
   ).join('');

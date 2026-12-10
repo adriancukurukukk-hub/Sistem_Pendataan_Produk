@@ -136,9 +136,156 @@ body.sidebar-mobile-open{overflow:hidden}
 .hero{position:relative;overflow:hidden;background:var(--primary);color:#fff;border-radius:16px;padding:32px 34px;margin-bottom:24px;min-height:190px;isolation:isolate}
 .hero::before{content:"";position:absolute;inset:-40% -20% auto auto;width:260px;height:260px;border-radius:50%;background:rgba(255,255,255,.055);animation:hero-glow 7s ease-in-out infinite alternate}
 @keyframes hero-glow{to{transform:translate(-34px,18px) scale(1.12)}}
-.hero h1,.hero p{position:relative;z-index:1;max-width:calc(50% - 18px)}
+.hero h1,.hero p,.greeting-subtitle{position:relative;z-index:1;max-width:calc(50% - 18px)}
 .hero h1{font-size:28px;line-height:1.25}
 .hero p{margin:10px 0 22px;font-size:14px;line-height:1.6;color:#dbe7f7}
+.greeting-subtitle{display:block;margin-top:10px;color:#dbe7f7;font-size:14px;line-height:1.55}
+.auth-popup{width:min(720px,calc(100vw - 32px));height:min(650px,calc(100dvh - 32px));max-width:none;max-height:none;margin:auto;padding:0;overflow:visible;border:0;border-radius:24px;background:transparent;box-shadow:none}
+.auth-popup.is-authenticating{width:min(1040px,calc(100vw - 32px));height:min(740px,calc(100dvh - 32px))}
+.auth-popup::backdrop{background:rgba(8,24,44,.44);backdrop-filter:blur(9px)}
+.auth-choice{position:relative;display:grid;width:100%;height:100%;place-items:center;overflow:visible;padding:0;border:0;border-radius:24px;background:transparent;color:#fff;text-align:center}
+.auth-choice[hidden]{display:none}
+.auth-choice-title{position:absolute;left:50%;margin:0;opacity:0;visibility:hidden;transform:translate(-50%,8px);transition:opacity .35s ease,transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s linear .35s;text-shadow:0 2px 12px rgba(5,25,48,.42)}
+.auth-choice-title{top:11%;font-size:clamp(20px,3vw,28px);letter-spacing:.12em}
+.auth-choice.is-revealed .auth-choice-title{opacity:1;visibility:visible;transform:translate(-50%,0);transition-delay:0s}
+.auth-radial{position:relative;width:min(420px,72vw);aspect-ratio:1;margin:20px auto 0;display:grid;place-items:center}
+.auth-orbit{position:absolute;inset:13%;border:1px solid rgba(255,255,255,.34);border-radius:50%;opacity:0;transform:scale(.86);transition:opacity .5s ease,transform .65s cubic-bezier(.16,1,.3,1);box-shadow:0 0 0 18px rgba(255,255,255,.035),0 0 0 38px rgba(255,255,255,.025)}
+.auth-orbit::before,.auth-orbit::after{position:absolute;inset:13%;border:1px dashed rgba(255,255,255,.3);border-radius:50%;content:""}
+.auth-orbit::after{inset:27%;border-style:solid;border-color:rgba(241,199,64,.8)}
+.auth-choice.is-revealed .auth-orbit{opacity:1;transform:scale(1)}
+.auth-radial-logo-button{position:relative;z-index:3;display:grid;width:132px;height:132px;place-items:center;padding:8px;border:0;border-radius:50%;background:transparent;cursor:pointer;filter:drop-shadow(0 10px 28px rgba(5,25,48,.32));transition:transform .35s cubic-bezier(.16,1,.3,1),filter .35s ease}
+.auth-radial-logo-button:hover,.auth-radial-logo-button:focus-visible{transform:scale(1.06);filter:drop-shadow(0 12px 34px rgba(5,25,48,.5))}
+.auth-radial-logo{display:block;width:100%;height:100%;padding:10px;border:4px solid rgba(241,199,64,.92);border-radius:50%;background:rgba(255,255,255,.92);object-fit:contain}
+.auth-radial-option{position:absolute;z-index:2;display:grid;min-height:48px;place-items:center;padding:11px 17px;border:1px solid rgba(255,255,255,.55);border-radius:999px;background:rgba(12,35,61,.18);backdrop-filter:blur(8px);color:#fff;font:700 13px Arial,sans-serif;text-shadow:0 1px 5px rgba(0,0,0,.3);white-space:nowrap;cursor:pointer;opacity:0;visibility:hidden;pointer-events:none;box-shadow:0 8px 24px rgba(5,25,48,.12);transition:opacity .32s ease,transform .48s cubic-bezier(.16,1,.3,1),visibility 0s linear .32s,border-color .2s ease,background .2s ease}
+.auth-choice.is-revealed .auth-radial-option{opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
+.auth-radial-option:hover,.auth-radial-option:focus-visible{border-color:var(--yellow);background:rgba(12,35,61,.38);box-shadow:0 12px 28px rgba(5,25,48,.25)}
+.auth-radial-login{top:0;left:50%;transform:translate(-50%,38px) scale(.65)}
+.auth-choice.is-revealed .auth-radial-login{transform:translate(-50%,0) scale(1)}
+.auth-radial-register{bottom:12%;left:-1%;transform:translate(28px,-28px) scale(.65)}
+.auth-choice.is-revealed .auth-radial-register{transform:translate(0) scale(1)}
+.auth-radial-home{right:-1%;bottom:12%;max-width:48%;white-space:normal;line-height:1.3;transform:translate(-28px,-28px) scale(.65)}
+.auth-choice.is-revealed .auth-radial-home{transform:translate(0) scale(1)}
+.auth-popup iframe{display:block;width:100%;height:100%;border:0;border-radius:22px;background:transparent}
+.auth-popup-close,.auth-popup-back{position:absolute;z-index:2;top:12px;right:12px;min-width:38px;min-height:38px;padding:7px 12px;border:1px solid #e4eaf2;border-radius:999px;background:#fff;color:#172a40;font-size:14px;line-height:1;cursor:pointer;box-shadow:0 3px 12px rgba(17,43,74,.12)}
+.auth-popup-form{position:relative;width:100%;height:100%;background:transparent}
+.auth-popup-back{right:12px;left:auto;font-size:12px;font-weight:700}
+.auth-popup-form iframe{padding-top:0}
+.auth-popup-form[hidden]{display:none}
+.finance-intro{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:20px;padding:26px 30px;border-radius:18px;background:linear-gradient(125deg,var(--primary),var(--primary-dark));color:#fff;box-shadow:0 12px 28px rgba(24,83,163,.16)}
+.finance-intro h1{margin-top:7px;font-size:26px;line-height:1.2}
+.finance-intro p{max-width:600px;margin-top:9px;color:#dbe7f7;font-size:13px;line-height:1.55}
+.finance-eyebrow{color:var(--yellow);font-size:10px;font-weight:800;letter-spacing:.14em}
+.finance-period-picker{display:grid;min-width:205px;gap:7px;color:#dbe7f7;font-size:12px;font-weight:700}
+.finance-period-picker input,.finance-disbursement-form select{min-height:42px;padding:9px 12px;border:1px solid var(--border);border-radius:9px;background:#fff;color:var(--text);font:inherit}
+.finance-period-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.finance-period-summary>div{display:grid;gap:7px;padding:16px 18px;border:1px solid var(--border);border-radius:13px;background:#fff;box-shadow:0 5px 16px rgba(16,40,80,.045)}
+.finance-summary-label{color:var(--muted);font-size:11px}
+.finance-period-summary strong{color:var(--primary);font-size:16px}
+.finance-create-row,.finance-report-heading,.finance-report-total{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.finance-create-row{margin:-3px 0 16px;color:var(--muted);font-size:12px}
+.finance-history{margin:0 0 15px;padding:12px 14px;border:1px solid var(--border);border-radius:11px;background:#fff;color:var(--primary)}
+.finance-history>summary{font-size:11px;font-weight:700;cursor:pointer}
+.finance-history>div{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.finance-history button{padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--tint);color:var(--primary);font:700 10px Arial,sans-serif;cursor:pointer}
+.finance-history span{color:var(--muted);font-size:10px}
+.finance-report-card{margin-bottom:18px;padding:20px 22px;border:1px solid var(--border);border-radius:15px;background:#fff;box-shadow:0 7px 20px rgba(16,40,80,.05)}
+.finance-report-heading h2{margin-top:5px;color:var(--text);font-size:17px}
+.finance-year-picker{display:grid;gap:5px;color:var(--muted);font-size:11px}
+.finance-year-picker input{width:110px;min-height:38px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text);font:inherit}
+.finance-report-total{margin:16px 0;padding:13px 15px;border-radius:10px;background:var(--tint);color:var(--muted);font-size:12px}
+.finance-report-total strong{color:var(--primary);font-size:17px}
+.finance-report-table-wrap{overflow-x:auto}
+.finance-report-table{width:100%;border-collapse:collapse;text-align:left;font-size:12px}
+.finance-report-table th,.finance-report-table td{padding:10px 9px;border-bottom:1px solid var(--border)}
+.finance-report-table th{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.06em}
+.finance-submissions{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.finance-submission{min-width:0;padding:22px;border:1px solid var(--border);border-radius:16px;background:#fff;box-shadow:0 8px 24px rgba(16,40,80,.055)}
+.finance-submission-header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+.finance-submission-number{color:var(--primary);font-size:10px;font-weight:800;letter-spacing:.13em}
+.finance-submission-header h2{margin-top:5px;color:var(--text);font-size:19px}
+.finance-amount{display:grid;gap:5px;text-align:right}
+.finance-amount>span{color:var(--muted);font-size:11px}
+.finance-amount strong{color:var(--primary);font-size:18px}
+.finance-section{padding:17px 0;border-bottom:1px solid var(--border)}
+.finance-section:last-child{padding-bottom:0;border-bottom:0}
+.finance-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.finance-section-heading h3{color:var(--primary);font-size:14px}
+.finance-section-heading p{margin-top:5px;color:var(--muted);font-size:11px;line-height:1.45}
+.finance-items-list{display:grid;gap:8px;margin-bottom:14px}
+.finance-saved-item{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:#f8fafd}
+.finance-saved-item strong{font-size:12px}
+.finance-saved-item p{margin-top:4px;color:var(--muted);font-size:11px;line-height:1.5;white-space:pre-wrap}
+.finance-saved-item>b{flex:none;color:var(--primary);font-size:12px}
+.finance-zero-state{padding:12px 14px;border:1px dashed var(--border);border-radius:10px;color:var(--muted);font-size:12px}
+.finance-edit-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:4px 0 10px}
+.finance-edit-heading strong{font-size:12px}
+.finance-edit-heading span{color:var(--muted);font-size:10px}
+.finance-item-entries{display:grid;gap:10px}
+.finance-item-entry{display:grid;grid-template-columns:minmax(180px,1fr) minmax(150px,220px) auto;align-items:start;gap:10px;padding:12px;border:1px solid var(--border);border-radius:11px;background:#fff}
+.finance-field{display:grid;min-width:0;gap:6px;color:#58677d;font-size:11px;font-weight:700}
+.finance-field b{color:var(--danger)}
+.finance-field input,.finance-field textarea{width:100%;min-width:0;padding:10px 11px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text);font:400 12px Arial,sans-serif}
+.finance-field textarea{min-height:66px;resize:vertical;line-height:1.45}
+.finance-field-description{grid-column:1/3}
+.finance-remove-item{min-height:38px;padding:8px 11px;border:1px solid #efd3d0;border-radius:8px;background:#fff;color:var(--danger);font-size:11px;font-weight:700;cursor:pointer}
+.finance-form-actions{display:flex;justify-content:space-between;gap:10px;margin-top:12px}
+.finance-approval-form{display:grid;justify-items:start;gap:12px}
+.finance-approvals{display:flex;flex-wrap:wrap;gap:10px}
+.finance-approval{display:flex;align-items:center;gap:8px;min-height:38px;padding:8px 11px;border:1px solid var(--border);border-radius:9px;background:#f8fafd;color:var(--text);font-size:11px}
+.finance-approval input{width:16px;height:16px;accent-color:var(--primary)}
+.finance-approval-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.finance-approval-row{display:flex;align-items:center;gap:9px;min-width:0;padding:10px;border:1px solid var(--border);border-radius:9px;color:var(--muted)}
+.finance-approval-row>span:last-child{display:grid;gap:4px;min-width:0}
+.finance-approval-row strong{color:var(--text);font-size:10px}
+.finance-approval-row small{color:var(--muted);font-size:9px;line-height:1.4}
+.finance-approval-row.is-approved{border-color:#b8e2d2;background:#f2fbf7}
+.finance-approval-mark{color:var(--muted);font-size:17px}
+.finance-approval-row.is-approved .finance-approval-mark{color:#16845b}
+.finance-state-pill,.finance-status-pill{display:inline-flex;align-items:center;min-height:24px;margin-top:8px;padding:4px 9px;border-radius:999px;background:#eef3fa;color:#53657c;font-size:10px;font-weight:700}
+.finance-state-pill.state-submitted{background:#edf5ff;color:#215ca8}
+.finance-state-pill.state-returned{background:#fff3df;color:#9b6400}
+.finance-state-pill.state-draft{background:#f1f2f4;color:#626d7d}
+.finance-owner{display:grid;gap:3px;margin-top:8px}
+.finance-owner strong{color:var(--text);font-size:12px}
+.finance-owner span{color:var(--muted);font-size:10px}
+.finance-submit-request{width:100%;margin-top:10px}
+.finance-return-note{margin-bottom:12px;padding:12px;border-left:3px solid #d59726;border-radius:6px;background:#fff8eb;color:#765316;font-size:11px}
+.finance-return-note p{margin-top:4px;line-height:1.5}
+.finance-disbursement-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.finance-return-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
+.finance-return-form textarea{min-height:60px;resize:vertical}
+.finance-activity{margin-top:10px}
+.finance-activity>summary{color:var(--primary);font-size:11px;font-weight:700;cursor:pointer}
+.finance-activity ol{display:grid;gap:7px;margin:10px 0 0;padding:0;list-style:none}
+.finance-activity li{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:9px 10px;border:1px solid var(--border);border-radius:8px}
+.finance-activity li>span{display:grid;gap:4px}
+.finance-activity li strong{font-size:10px}
+.finance-activity li small,.finance-no-activity{color:var(--muted);font-size:10px}
+.finance-activity details summary{color:var(--primary);font-size:10px;cursor:pointer}
+.finance-activity pre{max-width:min(560px,70vw);overflow:auto;padding:8px;background:var(--tint);font-size:9px;white-space:pre-wrap}
+.finance-no-activity{margin-top:8px}
+.finance-disbursement-form{display:flex;align-items:center;gap:10px}
+.finance-disbursement-form select{min-width:220px;font-size:12px}
+.finance-disbursement-form select:disabled{opacity:.6;cursor:not-allowed}
+html[data-theme="dark"] .finance-period-summary>div,html[data-theme="dark"] .finance-submission{background:#0f1b2b;border-color:#263b52}
+html[data-theme="dark"] .finance-summary-label,html[data-theme="dark"] .finance-amount>span,html[data-theme="dark"] .finance-section-heading p,html[data-theme="dark"] .finance-saved-item p{color:#9fb2c9}
+html[data-theme="dark"] .finance-period-summary strong,html[data-theme="dark"] .finance-submission-number,html[data-theme="dark"] .finance-submission-header h2,html[data-theme="dark"] .finance-amount strong,html[data-theme="dark"] .finance-section-heading h3,html[data-theme="dark"] .finance-edit-heading strong{color:#72eaff}
+html[data-theme="dark"] .finance-saved-item,html[data-theme="dark"] .finance-approval{background:#14263b;border-color:#263b52;color:#eaf6ff}
+html[data-theme="dark"] .finance-item-entry{background:#101d2d;border-color:#263b52}
+html[data-theme="dark"] .finance-field{color:#c2d2e2}
+html[data-theme="dark"] .finance-field input,html[data-theme="dark"] .finance-field textarea,html[data-theme="dark"] .finance-period-picker input,html[data-theme="dark"] .finance-disbursement-form select{background:#0b1524;border-color:#2b415a;color:#eaf6ff}
+html[data-theme="dark"] .finance-zero-state{border-color:#2b415a;color:#9fb2c9}
+html[data-theme="dark"] .finance-remove-item{background:#261a22;border-color:#59303a;color:#ff9999}
+html[data-theme="dark"] .finance-report-card{background:#0f1b2b;border-color:#263b52}
+html[data-theme="dark"] .finance-history{background:#0f1b2b;border-color:#263b52}
+html[data-theme="dark"] .finance-history button{background:#14263b;border-color:#263b52;color:#72eaff}
+html[data-theme="dark"] .finance-report-heading h2,html[data-theme="dark"] .finance-approval-row strong,html[data-theme="dark"] .finance-owner strong{color:#eaf6ff}
+html[data-theme="dark"] .finance-year-picker input,html[data-theme="dark"] .finance-report-table td{background:#0b1524;border-color:#263b52;color:#eaf6ff}
+html[data-theme="dark"] .finance-report-total{background:#14263b}
+html[data-theme="dark"] .finance-report-total strong{color:#72eaff}
+html[data-theme="dark"] .finance-approval-row{background:#101d2d;border-color:#263b52}
+html[data-theme="dark"] .finance-approval-row.is-approved{background:#102820;border-color:#235741}
+html[data-theme="dark"] .finance-return-note{background:#2d2516;color:#f4d38d}
 .hero-actions{display:flex;gap:10px;flex-wrap:wrap;position:relative;z-index:2}
 .circuit{position:absolute;right:0;top:12px;height:min(68%,180px);width:48%;pointer-events:none}
 .circuit path{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
@@ -505,7 +652,35 @@ html[data-theme="dark"] ::selection{background:rgba(54,223,255,.38);color:#fff}
 .sidebar[data-compact="false"]:hover~.main,.sidebar[data-compact="false"]:focus-within~.main,.sidebar[data-compact="false"][data-pinned="true"]~.main{margin-left:0}
 .user-profile{display:none}
 .topbar h2{font-size:19px}
+.finance-intro{align-items:stretch;flex-direction:column;padding:22px}
+.finance-intro h1{font-size:23px}
+.finance-period-picker{min-width:0;max-width:none}
+.finance-period-summary{grid-template-columns:1fr;gap:8px}
+.finance-period-summary>div{padding:12px 14px}
+.finance-submission{padding:16px}
+.finance-submission-header{align-items:flex-start}
+.finance-submission-header h2{font-size:17px}
+.finance-amount strong{font-size:15px}
+.finance-item-entry{grid-template-columns:minmax(0,1fr) minmax(110px,.65fr)}
+.finance-field-description{grid-column:1/-1}
+.finance-remove-item{grid-column:2;justify-self:end}
+.finance-edit-heading{align-items:flex-start;flex-direction:column;gap:4px}
+.finance-approvals{display:grid;width:100%}
+.finance-approval-list{grid-template-columns:1fr}
+.finance-disbursement-form{align-items:stretch;flex-direction:column}
+.finance-disbursement-form select{width:100%;min-width:0}
+.finance-report-card{padding:15px}
+.finance-return-form{grid-template-columns:1fr}
 .hero{padding:24px 22px}.page-dashboard .hero{padding-bottom:58px}.hero h1{max-width:calc(100% - 78px);font-size:23px}.hero p{max-width:100%}.circuit{display:block;right:12px;top:14px;width:72px;height:36px;opacity:.4}
+.hero .greeting-subtitle{max-width:calc(100% - 35px);font-size:12px}
+.auth-choice{padding:0}
+.auth-radial{width:min(330px,78vw);margin-top:14px}
+.auth-radial-logo{width:92px;height:92px;padding:10px;border-width:4px}
+.auth-radial-option{min-height:44px;padding:9px 12px;font-size:12px}
+.auth-radial-register{left:-3%;bottom:10%}
+.auth-radial-home{right:-3%;bottom:10%;max-width:50%;white-space:normal}
+.auth-popup.is-authenticating{width:calc(100vw - 20px);height:calc(100dvh - 20px)}
+.auth-popup-back{top:8px;right:8px}
 .page-dashboard .stats{margin-top:-46px;margin-bottom:27px;padding:0 4px;gap:10px}
 .stats{gap:10px}.stat-card{min-height:118px;padding:13px}.stat-card h3{font-size:15px}.stat-icon{width:32px;height:32px}
 .content-header{align-items:flex-start;flex-direction:column}
@@ -567,8 +742,8 @@ html[data-theme="dark"] ::selection{background:rgba(54,223,255,.38);color:#fff}
       <div class="user-profile"><div class="avatar"><?php echo e(strtoupper(substr(auth()->user()->name, 0, 1))); ?></div><span><?php echo e(auth()->user()->name); ?></span></div>
       <form method="POST" action="<?php echo e(route('logout')); ?>"><?php echo csrf_field(); ?><button class="btn btn-light" type="submit">Keluar</button></form>
       <?php else: ?>
-      <a class="btn btn-light" href="<?php echo e(route('login')); ?>">Masuk</a>
-      <a class="btn btn-primary" href="<?php echo e(route('register')); ?>">Daftar</a>
+      <a class="btn btn-light" href="<?php echo e(route('login')); ?>" <?php if(request()->routeIs('pages.dashboard')): ?> data-auth-open <?php endif; ?>>Masuk</a>
+      <a class="btn btn-primary" href="<?php echo e(route('register')); ?>" <?php if(request()->routeIs('pages.dashboard')): ?> data-auth-open="register" <?php endif; ?>>Daftar</a>
       <?php endif; ?>
     </div>
   </header>
@@ -609,7 +784,7 @@ html[data-theme="dark"] ::selection{background:rgba(54,223,255,.38);color:#fff}
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script>window.APP={api:<?php echo json_encode(request()->getBasePath().'/api', 15, 512) ?>,authenticated:<?php echo json_encode(auth()->check(), 15, 512) ?>,pages:{dashboard:<?php echo json_encode(route('pages.dashboard', [], false)) ?>,products:<?php echo json_encode(route('pages.products', [], false)) ?>,categories:<?php echo json_encode(route('pages.categories', [], false)) ?>}};</script>
+<script>window.APP={api:<?php echo json_encode(request()->getBasePath().'/api', 15, 512) ?>,authenticated:<?php echo json_encode(auth()->check(), 15, 512) ?>,userName:<?php echo json_encode(auth()->user()?->name, 15, 512) ?>,userIsAdmin:<?php echo json_encode(auth()->user()?->isAdministrator() ?? false, 15, 512) ?>,pages:{dashboard:<?php echo json_encode(route('pages.dashboard', [], false)) ?>,products:<?php echo json_encode(route('pages.products', [], false)) ?>,categories:<?php echo json_encode(route('pages.categories', [], false)) ?>}};</script>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -713,7 +888,12 @@ document.addEventListener('keydown',event=>{
 function tick(){
   const n=new Date(), h=n.getHours();
   const g=h<11?'pagi':h<15?'siang':h<18?'sore':'malam';
-  if($('greeting'))$('greeting').textContent='Selamat '+g+', Administrator';
+  if($('greeting'))$('greeting').textContent='Selamat '+g+', '+(APP.userIsAdmin?'Administrator':(APP.userName||'Tamu'));
+  if($('greetingSubtitle'))$('greetingSubtitle').textContent=APP.userIsAdmin
+    ?'Kelola data dan pantau progres inovasi hari ini.'
+    :APP.authenticated
+      ?'Senang melihatmu kembali. Berikut ringkasan produk UCIC AI Center.'
+      :'Silakan masuk, daftar, atau jelajahi dashboard UCIC AI Center.';
   $('clock').innerHTML=n.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' • <b>'+n.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'}).replace(/\./g,':')+'</b>';
 }
 tick();setInterval(tick,1000);
