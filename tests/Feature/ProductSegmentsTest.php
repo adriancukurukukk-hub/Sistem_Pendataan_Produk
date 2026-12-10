@@ -2,12 +2,20 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ProductSegmentsTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+    }
 
     public function test_dashboard_summarizes_products(): void
     {
@@ -36,6 +44,9 @@ class ProductSegmentsTest extends TestCase
         $this->getJson('/api/products?product_type=software')->assertOk()->assertJsonPath('meta.total', 2);
         $this->getJson('/api/products?in_development=1')->assertOk()->assertJsonPath('meta.total', 2);
         $this->getJson('/api/products?in_development=1&product_type=software')->assertOk()->assertJsonPath('meta.total', 1);
+        $this->getJson('/api/products?development_status=Prototipe')->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.development_status', 'Prototipe');
         $this->getJson('/api/products?product_type=other')->assertUnprocessable()->assertJsonValidationErrors('product_type');
     }
 

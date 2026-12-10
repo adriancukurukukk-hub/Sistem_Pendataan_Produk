@@ -4,6 +4,11 @@ use App\Models\User;
 
 return [
 
+    'admin' => [
+        'email' => env('ADMIN_EMAIL', 'admin@example.com'),
+        'password' => env('ADMIN_PASSWORD', ''),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Authentication Defaults

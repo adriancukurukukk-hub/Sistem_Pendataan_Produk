@@ -2,6 +2,7 @@
 
 @section('title', 'Identitas Produk')
 @section('heading', 'Identitas Produk')
+@section('page-class', 'page-identity')
 
 @section('content')
   <section class="card">

@@ -2,6 +2,7 @@
 
 @section('title', 'Techstack')
 @section('heading', 'Techstack')
+@section('page-class', 'page-techstack')
 
 @section('content')
   <section class="card">

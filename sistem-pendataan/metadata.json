@@ -1,0 +1,8 @@
+{
+  "name": "AI CENTER — Product Showcase",
+  "description": "Website resmi AI Center untuk menampilkan produk inovasi, hasil penelitian, dan pengembangan teknologi kecerdasan buatan, AIoT, machine learning, dan robotika.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

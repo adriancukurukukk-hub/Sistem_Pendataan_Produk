@@ -15,11 +15,21 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $adminEmail = strtolower((string) config('auth.admin.email'));
+        $adminPassword = (string) config('auth.admin.password');
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        if ($adminEmail !== '' && $adminPassword !== '') {
+            $administrator = User::query()->firstOrNew(['email' => $adminEmail]);
+            $administrator->forceFill([
+                'name' => $administrator->exists ? $administrator->name : 'Administrator',
+                'password' => $adminPassword,
+                'role' => 'admin',
+            ])->save();
+        }
+
+        User::query()->firstOrCreate(
+            ['email' => 'test@example.com'],
+            ['name' => 'Test User', 'password' => 'password', 'role' => 'user'],
+        );
     }
 }

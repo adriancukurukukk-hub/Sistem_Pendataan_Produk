@@ -17,11 +17,18 @@ class ProductManager
 {
     public function save(Product $product, array $data): Product
     {
-        return $this->mutate(function (array &$written, array &$retired) use ($product, $data): Product {
+        $image = $data['image'] ?? null;
+        unset($data['image']);
+
+        return $this->mutate(function (array &$written, array &$retired) use ($product, $data, $image): Product {
             $product = $product->exists ? $this->lock($product) : $product;
             $product->fill($data);
             $this->validateState($product, $data);
             $product->save();
+
+            if ($image instanceof UploadedFile) {
+                $this->replaceProductImage($product, $image, $written, $retired);
+            }
 
             if (array_key_exists('team_members', $data)) {
                 $product->teamMembers()->delete();
@@ -52,7 +59,10 @@ class ProductManager
     {
         $this->mutate(function (array &$written, array &$retired) use ($product): void {
             $product = $this->lock($product);
-            $retired = $product->documents()->pluck('path')->all();
+            $retired['local'] = $product->documents()->pluck('path')->all();
+            if ($product->image_path) {
+                $retired['public'][] = $product->image_path;
+            }
             $product->delete();
         });
     }
@@ -68,7 +78,7 @@ class ProductManager
     {
         $this->mutate(function (array &$written, array &$retired) use ($product, $kind): void {
             $document = $this->lock($product)->documents()->where('kind', $kind)->firstOrFail();
-            $retired[] = $document->path;
+            $retired['local'][] = $document->path;
             $document->delete();
         });
     }
@@ -121,15 +131,15 @@ class ProductManager
     ): ProductDocument {
         $document = $product->documents()->firstOrNew(['kind' => $kind]);
         $directory = "product-documents/{$product->id}";
-        $name = Str::uuid().'.pdf';
-        $written[] = "{$directory}/{$name}";
+        $name = Str::uuid();
+        $written['local'][] = "{$directory}/{$name}";
         $path = Storage::disk('local')->putFileAs($directory, $file, $name);
         if ($path === false) {
             throw new RuntimeException('Dokumen produk gagal disimpan.');
         }
 
         if ($document->exists) {
-            $retired[] = $document->path;
+            $retired['local'][] = $document->path;
         }
 
         $document->fill([
@@ -141,10 +151,32 @@ class ProductManager
         return $document;
     }
 
+    private function replaceProductImage(
+        Product $product,
+        UploadedFile $file,
+        array &$written,
+        array &$retired,
+    ): void {
+        $directory = "product-images/{$product->id}";
+        $name = Str::uuid().'.'.$file->extension();
+        $path = Storage::disk('public')->putFileAs($directory, $file, $name);
+        if ($path === false) {
+            throw new RuntimeException('Gambar produk gagal disimpan.');
+        }
+
+        $written['public'][] = $path;
+        if ($product->image_path) {
+            $retired['public'][] = $product->image_path;
+        }
+
+        $product->image_path = $path;
+        $product->save();
+    }
+
     private function mutate(Closure $operation): mixed
     {
-        $written = [];
-        $retired = [];
+        $written = ['local' => [], 'public' => []];
+        $retired = ['local' => [], 'public' => []];
 
         try {
             $result = DB::transaction(function () use ($operation, &$written, &$retired): mixed {
@@ -161,15 +193,20 @@ class ProductManager
         return $result;
     }
 
-    private function removeFiles(array $paths): void
+    /**
+     * @param array{local: list<string>, public: list<string>} $filesByDisk
+     */
+    private function removeFiles(array $filesByDisk): void
     {
-        foreach ($paths as $path) {
-            try {
-                if (! Storage::disk('local')->delete($path)) {
-                    report(new RuntimeException('Dokumen produk gagal dihapus dari penyimpanan.'));
+        foreach ($filesByDisk as $disk => $paths) {
+            foreach ($paths as $path) {
+                try {
+                    if (! Storage::disk($disk)->delete($path)) {
+                        report(new RuntimeException("File produk gagal dihapus dari penyimpanan {$disk}."));
+                    }
+                } catch (Throwable $exception) {
+                    report($exception);
                 }
-            } catch (Throwable $exception) {
-                report($exception);
             }
         }
     }
