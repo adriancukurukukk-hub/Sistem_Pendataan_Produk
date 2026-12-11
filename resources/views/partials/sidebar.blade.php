@@ -2,7 +2,7 @@
   <div class="sidebar-header">
     <div class="logo">
       <span class="logo-mark" aria-hidden="true">
-        <img src="{{ asset('images/ai-center-logo-ucic.png') }}" alt="" class="logo-mark-image">
+        <img src="{{ asset('images/logo-cut.png') }}" alt="" class="logo-mark-image">
       </span>
       <span class="logo-wordmark"><strong>SISTEM</strong><span>PENDATAAN PRODUK</span></span>
     </div>
@@ -14,16 +14,19 @@
 
   <p class="menu-label">MENU UTAMA</p>
   <nav class="menu" id="primaryNavigation" aria-label="Menu utama">
-    <a href="{{ route('pages.dashboard') }}" @class(['menu-dashboard', 'active' => request()->routeIs('pages.dashboard')]) data-tooltip="Dashboard" @if(request()->routeIs('pages.dashboard')) aria-current="page" @endif>
+    <a href="{{ route(auth()->check() && auth()->user()->isAdministrator() ? 'admin.dashboard' : 'public.home') }}" @class(['menu-dashboard', 'active' => request()->routeIs('admin.dashboard') || request()->routeIs('public.home')]) data-tooltip="Dashboard" @if(request()->routeIs('admin.dashboard') || request()->routeIs('public.home')) aria-current="page" @endif>
       <x-icon name="home" /><span class="menu-text">Dashboard</span>
     </a>
     @auth
-    <a href="{{ route('pages.finance') }}" @class(['menu-finance', 'active' => request()->routeIs('pages.finance')]) data-tooltip="Rencana Keuangan" @if(request()->routeIs('pages.finance')) aria-current="page" @endif>
+    @if(auth()->user()->isAdministrator())
+    <a href="{{ route('admin.proposals.index') }}" @class(['menu-submissions', 'active' => request()->routeIs('admin.proposals.*')]) data-tooltip="Pengajuan Produk" @if(request()->routeIs('admin.proposals.*')) aria-current="page" @endif>
+      <x-icon name="inbox" /><span class="menu-text">Pengajuan Produk</span>
+    </a>
+    <a href="{{ route('admin.finance') }}" @class(['menu-finance', 'active' => request()->routeIs('admin.finance') || request()->routeIs('pages.finance')]) data-tooltip="Rencana Keuangan" @if(request()->routeIs('admin.finance') || request()->routeIs('pages.finance')) aria-current="page" @endif>
       <x-icon name="wallet" /><span class="menu-text">Rencana Keuangan</span>
     </a>
-    @if(auth()->user()->isAdministrator())
-    <a href="{{ route('pages.products') }}" @class(['menu-products', 'active' => request()->routeIs('pages.products')]) data-tooltip="Data Produk" @if(request()->routeIs('pages.products')) aria-current="page" @endif>
-      <x-icon name="package" /><span class="menu-text">Data Produk</span>
+    <a href="{{ route('pages.products') }}" @class(['menu-products', 'active' => request()->routeIs('pages.products')]) data-tooltip="Pendataan Produk" @if(request()->routeIs('pages.products')) aria-current="page" @endif>
+      <x-icon name="package" /><span class="menu-text">Pendataan Produk</span>
     </a>
     <a href="{{ route('pages.categories') }}" @class(['menu-categories', 'active' => request()->routeIs('pages.categories')]) data-tooltip="Kategori" @if(request()->routeIs('pages.categories')) aria-current="page" @endif>
       <x-icon name="tag" /><span class="menu-text">Kategori</span>
@@ -34,20 +37,22 @@
     <a href="{{ route('pages.legalitas') }}" @class(['menu-legality', 'active' => request()->routeIs('pages.legalitas')]) data-tooltip="Legalitas" @if(request()->routeIs('pages.legalitas')) aria-current="page" @endif>
       <x-icon name="shield-check" /><span class="menu-text">Legalitas</span>
     </a>
+    @else
+    <a href="{{ route('pages.product-submissions') }}" @class(['menu-submissions', 'active' => request()->routeIs('pages.product-submissions*') && !request()->routeIs('pages.product-submissions.history')]) data-tooltip="Pengajuan Produk" @if(request()->routeIs('pages.product-submissions*') && !request()->routeIs('pages.product-submissions.history')) aria-current="page" @endif>
+      <x-icon name="inbox" /><span class="menu-text">Pengajuan Produk</span>
+    </a>
+    <a href="{{ route('pages.product-submissions.history') }}" @class(['menu-submissions-history', 'active' => request()->routeIs('pages.product-submissions.history')]) data-tooltip="Riwayat Pengajuan" @if(request()->routeIs('pages.product-submissions.history')) aria-current="page" @endif>
+      <x-icon name="clock" /><span class="menu-text">Riwayat Pengajuan</span>
+    </a>
+    <a href="{{ route('pages.finance.submissions') }}" @class(['menu-finance', 'active' => request()->routeIs('pages.finance.submissions')]) data-tooltip="Pengajuan Keuangan" @if(request()->routeIs('pages.finance.submissions')) aria-current="page" @endif>
+      <x-icon name="wallet" /><span class="menu-text">Pengajuan Keuangan</span>
+    </a>
     @endif
     @endauth
-    <button class="menu-theme" id="themeToggle" type="button" aria-label="Aktifkan mode gelap" aria-pressed="false" data-tooltip="Mode Gelap">
-      <span class="theme-switch" aria-hidden="true">
-        <x-icon name="sun" class="theme-switch-sun" />
-        <x-icon name="moon" class="theme-switch-moon" />
-      </span>
-      <span class="menu-text" id="themeToggleLabel">Mode Gelap</span>
-    </button>
   </nav>
 
   @auth
   <div class="sidebar-footer">
-    <div class="side-card"><b>Tips cepat</b><span>Klik kartu statistik atau grafik di dashboard untuk langsung membuka daftar produk yang sudah terfilter.</span></div>
     <div class="sidebar-user" aria-label="Profil pengguna">
       <span class="sidebar-avatar" aria-hidden="true">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
       <span class="sidebar-user-copy"><strong>{{ auth()->user()->name }}</strong><span>AI Center UCIC</span></span>

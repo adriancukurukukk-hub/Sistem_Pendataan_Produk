@@ -125,6 +125,7 @@
         @if($mode === 'login')
         <form class="auth-form is-active" method="POST" action="{{ route('login.store') }}">
           @csrf
+          @if($isPopup)<input type="hidden" name="popup" value="1">@endif
           <div class="field">
             <label for="loginEmail">Alamat email</label>
             <input id="loginEmail" type="email" name="email" value="{{ old('email') }}" placeholder="nama@email.com" autocomplete="email" required @if($errors->has('email') && $mode === 'login') aria-invalid="true" @endif>
@@ -142,6 +143,7 @@
         @else
         <form class="auth-form is-active" method="POST" action="{{ route('register.store') }}">
           @csrf
+          @if($isPopup)<input type="hidden" name="popup" value="1">@endif
           <div class="field">
             <label for="registerName">Nama lengkap</label>
             <input id="registerName" type="text" name="name" value="{{ old('name') }}" placeholder="Nama kamu" autocomplete="name" maxlength="255" required @if($errors->has('name') && $mode === 'register') aria-invalid="true" @endif>

@@ -18,9 +18,13 @@ class FinancePlanTest extends TestCase
         $user = User::factory()->create(['role' => 'user']);
         $this->actingAs($user);
 
-        $this->get(route('pages.finance'))->assertOk()
+        $this->get(route('pages.finance'))->assertForbidden();
+
+        $this->get(route('pages.finance.submissions'))->assertOk()
             ->assertSee('Riwayat pengajuan periode sebelumnya')
             ->assertSee('id="createFinanceSubmission"', false)
+            ->assertSee('Pengajuan Keuangan')
+            ->assertDontSee('Rencana Keuangan')
             ->assertDontSee('LAPORAN TAHUNAN');
 
         $submissionIds = [];
@@ -86,6 +90,8 @@ class FinancePlanTest extends TestCase
         $this->actingAs($admin);
         $this->get(route('pages.finance'))->assertOk()
             ->assertSee('LAPORAN TAHUNAN')
+            ->assertSee('Rencana Keuangan')
+            ->assertDontSee('Pengajuan Keuangan')
             ->assertDontSee('id="createFinanceSubmission"', false);
         $this->patchJson("/api/finance/submissions/{$submissionId}/disbursement", ['status' => 'bisa dicairkan'])
             ->assertUnprocessable();

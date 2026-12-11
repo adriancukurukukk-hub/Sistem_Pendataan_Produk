@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Product extends Model
 {
@@ -23,7 +24,7 @@ class Product extends Model
     public const ASSET_OWNERSHIPS = ['Kampus', 'Pribadi', 'Bersama'];
 
     protected $fillable = [
-        'name', 'technology_category', 'product_form', 'image_path', 'description', 'main_function', 'how_it_works',
+        'name', 'technology_category', 'product_form', 'image_path', 'image_position_x', 'image_position_y', 'image_zoom', 'description', 'main_function', 'how_it_works',
         'lead_engineer', 'person_in_charge', 'affiliation', 'start_date', 'end_date', 'development_status',
         'tech_stack', 'hardware_components', 'haki_status', 'haki_type', 'haki_number', 'funding_source',
         'asset_ownership',
@@ -36,6 +37,7 @@ class Product extends Model
             'end_date' => 'date:Y-m-d',
             'tech_stack' => 'array',
             'hardware_components' => 'array',
+            'image_zoom' => 'decimal:2',
         ];
     }
 
@@ -67,5 +69,10 @@ class Product extends Model
     public function documents(): HasMany
     {
         return $this->hasMany(ProductDocument::class);
+    }
+
+    public function submission(): HasOne
+    {
+        return $this->hasOne(ProductSubmission::class);
     }
 }

@@ -1,14 +1,14 @@
 @extends('layouts.app')
 
-@section('title', 'Rencana Keuangan')
-@section('heading', 'Rencana Keuangan')
+@section('title', auth()->user()->isAdministrator() ? 'Rencana Keuangan' : 'Pengajuan Keuangan')
+@section('heading', auth()->user()->isAdministrator() ? 'Rencana Keuangan' : 'Pengajuan Keuangan')
 @section('page-class', 'page-finance')
 
 @section('content')
   <section class="finance-intro">
     <div>
-      <span class="finance-eyebrow">PERENCANAAN ANGGARAN</span>
-      <h1>Rencana Keuangan</h1>
+      <span class="finance-eyebrow">{{ auth()->user()->isAdministrator() ? 'PERENCANAAN ANGGARAN' : 'PENGAJUAN ANGGARAN' }}</span>
+      <h1>{{ auth()->user()->isAdministrator() ? 'Rencana Keuangan' : 'Pengajuan Keuangan' }}</h1>
       <p>{{ auth()->user()->isAdministrator() ? 'Tinjau pengajuan bulanan, catat persetujuan, dan pantau rekap anggaran.' : 'Ajukan kebutuhan pembelian dan pantau progres persetujuan setiap periode.' }}</p>
     </div>
     <label class="finance-period-picker" for="financeMonth">
@@ -26,6 +26,7 @@
     <div class="finance-report-total"><span>Total tahun terpilih</span><strong id="financeAnnualTotal">Rp0</strong></div>
     <div class="finance-report-table-wrap"><table class="finance-report-table"><thead><tr><th>Periode</th><th>Jumlah pengajuan</th><th>Total anggaran</th></tr></thead><tbody id="financeAnnualRows"><tr><td colspan="3">Memuat laporan...</td></tr></tbody></table></div>
   </section>
+  @include('finance-admin-ledger')
   @endif
 
   <section class="finance-period-summary" aria-live="polite">

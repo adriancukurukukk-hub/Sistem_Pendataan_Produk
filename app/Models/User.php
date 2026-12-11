@@ -40,4 +40,9 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    public function productSubmissions(): HasMany
+    {
+        return $this->hasMany(ProductSubmission::class);
+    }
 }

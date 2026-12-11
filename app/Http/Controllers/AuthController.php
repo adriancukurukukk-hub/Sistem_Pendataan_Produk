@@ -51,6 +51,10 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
+        if ($request->boolean('popup')) {
+            return redirect()->route('auth.popup-complete');
+        }
+
         return Auth::user()?->isAdministrator()
             ? redirect()->intended(route('pages.dashboard'))
             : redirect()->route('pages.dashboard');
@@ -75,7 +79,9 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('pages.dashboard');
+        return $request->boolean('popup')
+            ? redirect()->route('auth.popup-complete')
+            : redirect()->route('pages.dashboard');
     }
 
     public function logout(Request $request): RedirectResponse

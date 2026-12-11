@@ -2,7 +2,7 @@
   <div class="sidebar-header">
     <div class="logo">
       <span class="logo-mark" aria-hidden="true">
-        <img src="<?php echo e(asset('images/ai-center-logo-ucic.png')); ?>" alt="" class="logo-mark-image">
+        <img src="<?php echo e(asset('images/logo-cut.png')); ?>" alt="" class="logo-mark-image">
       </span>
       <span class="logo-wordmark"><strong>SISTEM</strong><span>PENDATAAN PRODUK</span></span>
     </div>
@@ -52,7 +52,7 @@
 
   <p class="menu-label">MENU UTAMA</p>
   <nav class="menu" id="primaryNavigation" aria-label="Menu utama">
-    <a href="<?php echo e(route('pages.dashboard')); ?>" class="<?php echo \Illuminate\Support\Arr::toCssClasses(['menu-dashboard', 'active' => request()->routeIs('pages.dashboard')]); ?>" data-tooltip="Dashboard" <?php if(request()->routeIs('pages.dashboard')): ?> aria-current="page" <?php endif; ?>>
+    <a href="<?php echo e(route(auth()->check() && auth()->user()->isAdministrator() ? 'admin.dashboard' : 'public.home')); ?>" class="<?php echo \Illuminate\Support\Arr::toCssClasses(['menu-dashboard', 'active' => request()->routeIs('admin.dashboard') || request()->routeIs('public.home')]); ?>" data-tooltip="Dashboard" <?php if(request()->routeIs('admin.dashboard') || request()->routeIs('public.home')): ?> aria-current="page" <?php endif; ?>>
       <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'home']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -75,7 +75,30 @@
 <?php endif; ?><span class="menu-text">Dashboard</span>
     </a>
     <?php if(auth()->guard()->check()): ?>
-    <a href="<?php echo e(route('pages.finance')); ?>" class="<?php echo \Illuminate\Support\Arr::toCssClasses(['menu-finance', 'active' => request()->routeIs('pages.finance')]); ?>" data-tooltip="Rencana Keuangan" <?php if(request()->routeIs('pages.finance')): ?> aria-current="page" <?php endif; ?>>
+    <?php if(auth()->user()->isAdministrator()): ?>
+    <a href="<?php echo e(route('admin.proposals.index')); ?>" class="<?php echo \Illuminate\Support\Arr::toCssClasses(['menu-submissions', 'active' => request()->routeIs('admin.proposals.*')]); ?>" data-tooltip="Pengajuan Produk" <?php if(request()->routeIs('admin.proposals.*')): ?> aria-current="page" <?php endif; ?>>
+      <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'inbox']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('icon'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['name' => 'inbox']); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
+<?php $attributes = $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
+<?php unset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
+<?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
+<?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
+<?php endif; ?><span class="menu-text">Pengajuan Produk</span>
+    </a>
+    <a href="<?php echo e(route('admin.finance')); ?>" class="<?php echo \Illuminate\Support\Arr::toCssClasses(['menu-finance', 'active' => request()->routeIs('admin.finance') || request()->routeIs('pages.finance')]); ?>" data-tooltip="Rencana Keuangan" <?php if(request()->routeIs('admin.finance') || request()->routeIs('pages.finance')): ?> aria-current="page" <?php endif; ?>>
       <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'wallet']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -97,8 +120,7 @@
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
 <?php endif; ?><span class="menu-text">Rencana Keuangan</span>
     </a>
-    <?php if(auth()->user()->isAdministrator()): ?>
-    <a href="<?php echo e(route('pages.products')); ?>" class="<?php echo \Illuminate\Support\Arr::toCssClasses(['menu-products', 'active' => request()->routeIs('pages.products')]); ?>" data-tooltip="Data Produk" <?php if(request()->routeIs('pages.products')): ?> aria-current="page" <?php endif; ?>>
+    <a href="<?php echo e(route('pages.products')); ?>" class="<?php echo \Illuminate\Support\Arr::toCssClasses(['menu-products', 'active' => request()->routeIs('pages.products')]); ?>" data-tooltip="Pendataan Produk" <?php if(request()->routeIs('pages.products')): ?> aria-current="page" <?php endif; ?>>
       <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'package']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -118,7 +140,7 @@
 <?php if (isset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
 <?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
-<?php endif; ?><span class="menu-text">Data Produk</span>
+<?php endif; ?><span class="menu-text">Pendataan Produk</span>
     </a>
     <a href="<?php echo e(route('pages.categories')); ?>" class="<?php echo \Illuminate\Support\Arr::toCssClasses(['menu-categories', 'active' => request()->routeIs('pages.categories')]); ?>" data-tooltip="Kategori" <?php if(request()->routeIs('pages.categories')): ?> aria-current="page" <?php endif; ?>>
       <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
@@ -186,20 +208,18 @@
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
 <?php endif; ?><span class="menu-text">Legalitas</span>
     </a>
-    <?php endif; ?>
-    <?php endif; ?>
-    <button class="menu-theme" id="themeToggle" type="button" aria-label="Aktifkan mode gelap" aria-pressed="false" data-tooltip="Mode Gelap">
-      <span class="theme-switch" aria-hidden="true">
-        <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
+    <?php else: ?>
+    <a href="<?php echo e(route('pages.product-submissions')); ?>" class="<?php echo \Illuminate\Support\Arr::toCssClasses(['menu-submissions', 'active' => request()->routeIs('pages.product-submissions*') && !request()->routeIs('pages.product-submissions.history')]); ?>" data-tooltip="Pengajuan Produk" <?php if(request()->routeIs('pages.product-submissions*') && !request()->routeIs('pages.product-submissions.history')): ?> aria-current="page" <?php endif; ?>>
+      <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'sun','class' => 'theme-switch-sun']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'inbox']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('icon'); ?>
 <?php if ($component->shouldRender()): ?>
 <?php $__env->startComponent($component->resolveView(), $component->data()); ?>
 <?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
-<?php $component->withAttributes(['name' => 'sun','class' => 'theme-switch-sun']); ?>
+<?php $component->withAttributes(['name' => 'inbox']); ?>
 <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
@@ -209,17 +229,19 @@
 <?php if (isset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
 <?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
-<?php endif; ?>
-        <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
+<?php endif; ?><span class="menu-text">Pengajuan Produk</span>
+    </a>
+    <a href="<?php echo e(route('pages.product-submissions.history')); ?>" class="<?php echo \Illuminate\Support\Arr::toCssClasses(['menu-submissions-history', 'active' => request()->routeIs('pages.product-submissions.history')]); ?>" data-tooltip="Riwayat Pengajuan" <?php if(request()->routeIs('pages.product-submissions.history')): ?> aria-current="page" <?php endif; ?>>
+      <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'moon','class' => 'theme-switch-moon']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'clock']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('icon'); ?>
 <?php if ($component->shouldRender()): ?>
 <?php $__env->startComponent($component->resolveView(), $component->data()); ?>
 <?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
-<?php $component->withAttributes(['name' => 'moon','class' => 'theme-switch-moon']); ?>
+<?php $component->withAttributes(['name' => 'clock']); ?>
 <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
@@ -229,15 +251,36 @@
 <?php if (isset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
 <?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
+<?php endif; ?><span class="menu-text">Riwayat Pengajuan</span>
+    </a>
+    <a href="<?php echo e(route('pages.finance.submissions')); ?>" class="<?php echo \Illuminate\Support\Arr::toCssClasses(['menu-finance', 'active' => request()->routeIs('pages.finance.submissions')]); ?>" data-tooltip="Pengajuan Keuangan" <?php if(request()->routeIs('pages.finance.submissions')): ?> aria-current="page" <?php endif; ?>>
+      <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'wallet']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('icon'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
-      </span>
-      <span class="menu-text" id="themeToggleLabel">Mode Gelap</span>
-    </button>
+<?php $component->withAttributes(['name' => 'wallet']); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
+<?php $attributes = $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
+<?php unset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
+<?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
+<?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
+<?php endif; ?><span class="menu-text">Pengajuan Keuangan</span>
+    </a>
+    <?php endif; ?>
+    <?php endif; ?>
   </nav>
 
   <?php if(auth()->guard()->check()): ?>
   <div class="sidebar-footer">
-    <div class="side-card"><b>Tips cepat</b><span>Klik kartu statistik atau grafik di dashboard untuk langsung membuka daftar produk yang sudah terfilter.</span></div>
     <div class="sidebar-user" aria-label="Profil pengguna">
       <span class="sidebar-avatar" aria-hidden="true"><?php echo e(strtoupper(substr(auth()->user()->name, 0, 1))); ?></span>
       <span class="sidebar-user-copy"><strong><?php echo e(auth()->user()->name); ?></strong><span>AI Center UCIC</span></span>

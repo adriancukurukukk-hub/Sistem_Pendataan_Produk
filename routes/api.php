@@ -8,6 +8,7 @@ use App\Http\Controllers\TechstackController;
 use App\Http\Controllers\LegalityController;
 use App\Http\Controllers\ProductDocumentController;
 use App\Http\Controllers\FinancePlanController;
+use App\Http\Controllers\FinanceAdminController;
 use App\Models\ProductDocument;
 use Illuminate\Support\Facades\Route;
 
@@ -37,6 +38,21 @@ Route::middleware(['web', 'auth'])->group(function (): void {
         ->name('finance.submissions.submit');
 
     Route::middleware('can:admin')->group(function (): void {
+        Route::get('finance/admin/proposals', [FinanceAdminController::class, 'proposalOptions'])->name('finance.admin.proposals');
+        Route::get('finance/admin/overview/{year}', [FinanceAdminController::class, 'overview'])
+            ->where('year', '\\d{4}')
+            ->name('finance.admin.overview');
+        Route::put('finance/admin/budget', [FinanceAdminController::class, 'saveAnnualBudget'])->name('finance.admin.budget.update');
+        Route::put('finance/admin/budget/{year}/months/{month}', [FinanceAdminController::class, 'saveMonthlyBudget'])
+            ->where(['year' => '\\d{4}', 'month' => '\\d{1,2}'])
+            ->name('finance.admin.monthly-budget.update');
+        Route::get('finance/admin/expenses', [FinanceAdminController::class, 'expenses'])->name('finance.admin.expenses.index');
+        Route::post('finance/admin/expenses', [FinanceAdminController::class, 'storeExpense'])->name('finance.admin.expenses.store');
+        Route::get('finance/admin/expenses/{expense}/receipt', [FinanceAdminController::class, 'receipt'])->whereNumber('expense')->name('finance.admin.expenses.receipt');
+        Route::get('finance/admin/expenses/{expense}', [FinanceAdminController::class, 'showExpense'])->whereNumber('expense')->name('finance.admin.expenses.show');
+        Route::put('finance/admin/expenses/{expense}', [FinanceAdminController::class, 'updateExpense'])->whereNumber('expense')->name('finance.admin.expenses.update');
+        Route::delete('finance/admin/expenses/{expense}', [FinanceAdminController::class, 'destroyExpense'])->whereNumber('expense')->name('finance.admin.expenses.destroy');
+
         Route::get('finance/reports/{year}', [FinancePlanController::class, 'annualReport'])
             ->where('year', '\\d{4}')
             ->name('finance.reports.annual');

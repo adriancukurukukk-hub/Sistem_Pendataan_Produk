@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>@yield('title') | AI Center UCIC</title>
-<script>document.documentElement.dataset.theme=localStorage.getItem('ucic-theme')==='dark'?'dark':'light';</script>
 @verbatim
 <meta name="view-transition" content="same-origin">
 <style>
@@ -703,6 +702,7 @@ html[data-theme="dark"] ::selection{background:rgba(54,223,255,.38);color:#fff}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}::view-transition-old(root),::view-transition-new(root){animation:none!important}.reveal-ready{opacity:1;transform:none}}
 </style>
 @endverbatim
+@stack('styles')
 </head>
 <body>
 
@@ -722,9 +722,6 @@ html[data-theme="dark"] ::selection{background:rgba(54,223,255,.38);color:#fff}
       @auth
       <div class="user-profile"><div class="avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</div><span>{{ auth()->user()->name }}</span></div>
       <form method="POST" action="{{ route('logout') }}">@csrf<button class="btn btn-light" type="submit">Keluar</button></form>
-      @else
-      <a class="btn btn-light" href="{{ route('login') }}" @if(request()->routeIs('pages.dashboard')) data-auth-open @endif>Masuk</a>
-      <a class="btn btn-primary" href="{{ route('register') }}" @if(request()->routeIs('pages.dashboard')) data-auth-open="register" @endif>Daftar</a>
       @endauth
     </div>
   </header>
@@ -746,7 +743,7 @@ html[data-theme="dark"] ::selection{background:rgba(54,223,255,.38);color:#fff}
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script>window.APP={api:@json(request()->getBasePath().'/api'),authenticated:@json(auth()->check()),userName:@json(auth()->user()?->name),userIsAdmin:@json(auth()->user()?->isAdministrator() ?? false),pages:{dashboard:@json(route('pages.dashboard', [], false)),products:@json(route('pages.products', [], false)),categories:@json(route('pages.categories', [], false))}};</script>
+<script>window.APP={api:@json(request()->getBasePath().'/api'),authenticated:@json(auth()->check()),userName:@json(auth()->user()?->name),userIsAdmin:@json(auth()->user()?->isAdministrator() ?? false),pages:{dashboard:@json(route('admin.dashboard', [], false)),products:@json(route('pages.products', [], false)),categories:@json(route('pages.categories', [], false))}};</script>
 @verbatim
 <script>
 const $=id=>document.getElementById(id);
@@ -756,26 +753,8 @@ const fmtDate=d=>d?new Date(d).toLocaleDateString('id-ID',{day:'2-digit',month:'
 const pad=(n,len=3)=>String(n).padStart(len,'0');
 const sidebarElement=$('sidebar'),sidebarOverlay=$('sidebarOverlay');
 const mobileNavToggle=$('mobileNavToggle'),sidebarClose=$('sidebarClose'),sidebarCollapse=$('sidebarCollapse');
-const themeToggle=$('themeToggle'),themeToggleLabel=$('themeToggleLabel');
 const sidebarMobileQuery=window.matchMedia('(max-width:700px)');
 let sidebarIsCompact=true;
-
-function syncThemeToggle(){
-  const isDark=document.documentElement.dataset.theme==='dark';
-  const nextThemeLabel=isDark?'Mode Terang':'Mode Gelap';
-  themeToggle.setAttribute('aria-pressed',String(isDark));
-  themeToggle.setAttribute('aria-label',`Aktifkan ${nextThemeLabel.toLowerCase()}`);
-  themeToggle.dataset.tooltip=nextThemeLabel;
-  themeToggleLabel.textContent=nextThemeLabel;
-}
-
-syncThemeToggle();
-themeToggle.addEventListener('click',()=>{
-  const nextTheme=document.documentElement.dataset.theme==='dark'?'light':'dark';
-  document.documentElement.dataset.theme=nextTheme;
-  localStorage.setItem('ucic-theme',nextTheme);
-  syncThemeToggle();
-});
 
 function setSidebarCompact(isCompact,persist=true){
   sidebarIsCompact=isCompact;

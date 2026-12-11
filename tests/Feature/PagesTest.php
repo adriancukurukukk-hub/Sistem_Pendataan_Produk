@@ -16,10 +16,10 @@ class PagesTest extends TestCase
 
     public function test_pages_share_navigation_and_use_svg_icons_instead_of_symbol_glyphs(): void
     {
-        foreach (['/' => 'Dashboard', '/produk' => 'Data Produk', '/kategori' => 'Kategori'] as $uri => $title) {
+        foreach (['/admin/dashboard' => 'Dashboard', '/produk' => 'Data Produk', '/kategori' => 'Kategori'] as $uri => $title) {
             $this->get($uri)->assertOk()
                 ->assertSee("<title>{$title} | AI Center UCIC</title>", false)
-                ->assertSee('Data Produk')
+                ->assertSee('Pendataan Produk')
                 ->assertSee('Kategori')
                 ->assertSee('<use href="#i-home"/>', false)
                 ->assertDontSee(['▦', '▤', '▧', '▣', '⌘', '◷', '✕']);
@@ -37,7 +37,7 @@ class PagesTest extends TestCase
 
     public function test_dashboard_stat_cards_keep_their_filters_and_show_card_descriptions(): void
     {
-        $this->get('/')->assertOk()
+        $this->get('/admin/dashboard')->assertOk()
             ->assertSee('data-product-filter="all"', false)
             ->assertSee('data-product-filter="hardware"', false)
             ->assertSee('data-product-filter="software"', false)
@@ -64,7 +64,7 @@ class PagesTest extends TestCase
             ->assertSee('id="themeToggle"', false)
             ->assertSee('aria-pressed="false"', false)
             ->assertSee('id="themeToggleLabel">Mode Gelap</span>', false)
-            ->assertSee('data-tooltip="Data Produk"', false)
+            ->assertSee('data-tooltip="Pendataan Produk"', false)
             ->assertSee('aria-current="page"', false)
             ->assertSee('Administrator');
     }

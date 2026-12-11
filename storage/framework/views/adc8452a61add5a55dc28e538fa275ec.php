@@ -49,6 +49,26 @@
 <?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
 <?php endif; ?></a>
+      <a class="btn btn-ghost" href="<?php echo e(route('admin.proposals.index')); ?>">Pengajuan produk <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'arrow-right']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('icon'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['name' => 'arrow-right']); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
+<?php $attributes = $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
+<?php unset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
+<?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
+<?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
+<?php endif; ?></a>
     </div>
     <?php endif; ?>
     <?php endif; ?>
@@ -63,90 +83,6 @@
       <circle class="node-w node-pulse" cx="300" cy="175" r="11" style="animation-delay:-1.2s"/>
     </svg>
   </section>
-
-  <?php if(auth()->guard()->guest()): ?>
-  <dialog class="auth-popup" id="authPopup" aria-label="Masuk atau daftar">
-    <div class="auth-choice" id="authChoice">
-      <h2 class="auth-choice-title">UCIC AI CENTER</h2>
-      <div class="auth-radial">
-        <span class="auth-orbit" aria-hidden="true"></span>
-        <button class="auth-radial-logo-button" id="authRadialLogo" type="button" aria-label="Tampilkan pilihan" aria-expanded="false">
-          <img class="auth-radial-logo" src="<?php echo e(asset('images/logo-cut.png')); ?>" alt="Logo UCIC AI Center">
-        </button>
-        <button class="auth-radial-option auth-radial-login" type="button" data-auth-choice="login">Masuk</button>
-        <button class="auth-radial-option auth-radial-register" type="button" data-auth-choice="register">Daftar</button>
-        <button class="auth-radial-option auth-radial-home" type="button" data-auth-choice="home">Kembali ke halaman utama</button>
-      </div>
-    </div>
-    <div class="auth-popup-form" id="authPopupForm" hidden>
-      <button class="auth-popup-back" type="button" id="authPopupBack">← Kembali ke pilihan</button>
-      <iframe title="Form masuk atau daftar" src="<?php echo e(route('login', ['popup' => 1])); ?>"></iframe>
-    </div>
-  </dialog>
-  <script>
-    document.addEventListener('DOMContentLoaded',()=>{
-      const popup=document.getElementById('authPopup');
-      const choice=document.getElementById('authChoice');
-      const form=document.getElementById('authPopupForm');
-      const frame=form.querySelector('iframe');
-      const radialLogo=document.getElementById('authRadialLogo');
-      let menuHideTimer;
-      const revealChoices=()=>{
-        window.clearTimeout(menuHideTimer);
-        choice.classList.add('is-revealed');
-        radialLogo.setAttribute('aria-expanded','true');
-      };
-      const hideChoices=()=>{
-        window.clearTimeout(menuHideTimer);
-        menuHideTimer=window.setTimeout(()=>{
-          if(choice.matches(':hover')||choice.contains(document.activeElement))return;
-          choice.classList.remove('is-revealed');
-          radialLogo.setAttribute('aria-expanded','false');
-        },380);
-      };
-      radialLogo.addEventListener('pointerenter',revealChoices);
-      radialLogo.addEventListener('focus',revealChoices);
-      radialLogo.addEventListener('click',revealChoices);
-      choice.addEventListener('pointerleave',hideChoices);
-      choice.addEventListener('focusout',event=>{
-        if(!choice.contains(event.relatedTarget))hideChoices();
-      });
-      const showAuthForm=mode=>{
-        frame.src=mode==='register'?<?php echo json_encode(route('register', ['popup' => 1]), 512) ?>:<?php echo json_encode(route('login', ['popup' => 1]), 512) ?>;
-        choice.hidden=true;
-        form.hidden=false;
-        popup.classList.add('is-authenticating');
-      };
-      document.querySelectorAll('[data-auth-choice]').forEach(button=>button.addEventListener('click',()=>{
-        if(button.dataset.authChoice==='home'){
-          popup.close();
-          return;
-        }
-        showAuthForm(button.dataset.authChoice);
-      }));
-      document.getElementById('authPopupBack').addEventListener('click',()=>{
-        form.hidden=true;
-        choice.hidden=false;
-        popup.classList.remove('is-authenticating');
-      });
-      document.querySelectorAll('[data-auth-open]').forEach(link=>link.addEventListener('click',event=>{
-        event.preventDefault();
-        showAuthForm(link.dataset.authOpen==='register'?'register':'login');
-      }));
-      frame.addEventListener('load',()=>{
-        try { if(frame.contentWindow.location.pathname===<?php echo json_encode(route('pages.dashboard', [], false)) ?>) window.location.reload(); } catch {}
-      });
-      popup.addEventListener('close',()=>{
-        form.hidden=true;
-        choice.hidden=false;
-        popup.classList.remove('is-authenticating');
-        choice.classList.remove('is-revealed');
-        radialLogo.setAttribute('aria-expanded','false');
-      });
-      popup.showModal();
-    });
-  </script>
-  <?php endif; ?>
 
   <section class="stats" aria-label="Filter produk">
     <button class="stat-card" type="button" data-product-filter="all" aria-pressed="true">
@@ -455,7 +391,7 @@ function renderDashboardProducts(products,filter){
       .map(value=>String(value??'').trim())
       .find(value=>value&&value!=='-')||'Belum ada deskripsi singkat untuk produk ini.';
     return `<button class="dashboard-product-card" type="button" data-product-detail="${product.id}" aria-label="Lihat detail ${esc(product.name)}">
-    <span class="dashboard-product-image">${product.image_url?`<img src="${esc(product.image_url)}" alt="" loading="lazy">`:`<span class="dashboard-product-placeholder">${icon('package')}</span>`}
+    <span class="dashboard-product-image">${product.image_url?`<img src="${esc(product.image_url)}" alt="" loading="lazy" style="object-position:${Number(product.image_position_x??50)}% ${Number(product.image_position_y??50)}%;transform:scale(${Number(product.image_zoom??1)})">`:`<span class="dashboard-product-placeholder">${icon('package')}</span>`}
       <span class="status ${PRODUCT_STATUS_CLASS[product.development_status]||'prototype'}">${esc(product.development_status)}</span>
       <span class="dashboard-product-open">${icon('arrow-right')} Lihat produk</span>
     </span>
@@ -500,7 +436,7 @@ function renderProductDetail(product){
   if($('dashboardProductEdit'))$('dashboardProductEdit').href=`${APP.pages.products}?edit=${encodeURIComponent(product.id)}`;
   $('dashboardProductDetail').innerHTML=`
     <div class="product-detail-hero">
-      <div class="product-detail-image">${product.image_url?`<img src="${esc(product.image_url)}" alt="Gambar ${esc(product.name)}">`:icon('package')}</div>
+      <div class="product-detail-image">${product.image_url?`<img src="${esc(product.image_url)}" alt="Gambar ${esc(product.name)}" style="object-position:${Number(product.image_position_x??50)}% ${Number(product.image_position_y??50)}%;transform:scale(${Number(product.image_zoom??1)})">`:icon('package')}</div>
       <div><span class="product-code">PRD-${pad(product.id)} · ${esc(product.technology_category)}</span><h4>${esc(product.name)}</h4><span class="status ${statusClass}">${esc(product.development_status)}</span>
       <p>${esc(product.description||'Belum ada deskripsi produk.')}</p></div>
     </div>

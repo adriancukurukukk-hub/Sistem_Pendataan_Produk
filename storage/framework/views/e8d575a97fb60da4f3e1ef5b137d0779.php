@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="csrf-token" content="<?php echo e(csrf_token()); ?>">
 <title><?php echo $__env->yieldContent('title'); ?> | AI Center UCIC</title>
-<script>document.documentElement.dataset.theme=localStorage.getItem('ucic-theme')==='dark'?'dark':'light';</script>
 
 <meta name="view-transition" content="same-origin">
 <style>
@@ -703,6 +702,7 @@ html[data-theme="dark"] ::selection{background:rgba(54,223,255,.38);color:#fff}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}::view-transition-old(root),::view-transition-new(root){animation:none!important}.reveal-ready{opacity:1;transform:none}}
 </style>
 
+<?php echo $__env->yieldPushContent('styles'); ?>
 </head>
 <body>
 
@@ -741,9 +741,6 @@ html[data-theme="dark"] ::selection{background:rgba(54,223,255,.38);color:#fff}
       <?php if(auth()->guard()->check()): ?>
       <div class="user-profile"><div class="avatar"><?php echo e(strtoupper(substr(auth()->user()->name, 0, 1))); ?></div><span><?php echo e(auth()->user()->name); ?></span></div>
       <form method="POST" action="<?php echo e(route('logout')); ?>"><?php echo csrf_field(); ?><button class="btn btn-light" type="submit">Keluar</button></form>
-      <?php else: ?>
-      <a class="btn btn-light" href="<?php echo e(route('login')); ?>" <?php if(request()->routeIs('pages.dashboard')): ?> data-auth-open <?php endif; ?>>Masuk</a>
-      <a class="btn btn-primary" href="<?php echo e(route('register')); ?>" <?php if(request()->routeIs('pages.dashboard')): ?> data-auth-open="register" <?php endif; ?>>Daftar</a>
       <?php endif; ?>
     </div>
   </header>
@@ -784,7 +781,7 @@ html[data-theme="dark"] ::selection{background:rgba(54,223,255,.38);color:#fff}
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script>window.APP={api:<?php echo json_encode(request()->getBasePath().'/api', 15, 512) ?>,authenticated:<?php echo json_encode(auth()->check(), 15, 512) ?>,userName:<?php echo json_encode(auth()->user()?->name, 15, 512) ?>,userIsAdmin:<?php echo json_encode(auth()->user()?->isAdministrator() ?? false, 15, 512) ?>,pages:{dashboard:<?php echo json_encode(route('pages.dashboard', [], false)) ?>,products:<?php echo json_encode(route('pages.products', [], false)) ?>,categories:<?php echo json_encode(route('pages.categories', [], false)) ?>}};</script>
+<script>window.APP={api:<?php echo json_encode(request()->getBasePath().'/api', 15, 512) ?>,authenticated:<?php echo json_encode(auth()->check(), 15, 512) ?>,userName:<?php echo json_encode(auth()->user()?->name, 15, 512) ?>,userIsAdmin:<?php echo json_encode(auth()->user()?->isAdministrator() ?? false, 15, 512) ?>,pages:{dashboard:<?php echo json_encode(route('admin.dashboard', [], false)) ?>,products:<?php echo json_encode(route('pages.products', [], false)) ?>,categories:<?php echo json_encode(route('pages.categories', [], false)) ?>}};</script>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -794,26 +791,8 @@ const fmtDate=d=>d?new Date(d).toLocaleDateString('id-ID',{day:'2-digit',month:'
 const pad=(n,len=3)=>String(n).padStart(len,'0');
 const sidebarElement=$('sidebar'),sidebarOverlay=$('sidebarOverlay');
 const mobileNavToggle=$('mobileNavToggle'),sidebarClose=$('sidebarClose'),sidebarCollapse=$('sidebarCollapse');
-const themeToggle=$('themeToggle'),themeToggleLabel=$('themeToggleLabel');
 const sidebarMobileQuery=window.matchMedia('(max-width:700px)');
 let sidebarIsCompact=true;
-
-function syncThemeToggle(){
-  const isDark=document.documentElement.dataset.theme==='dark';
-  const nextThemeLabel=isDark?'Mode Terang':'Mode Gelap';
-  themeToggle.setAttribute('aria-pressed',String(isDark));
-  themeToggle.setAttribute('aria-label',`Aktifkan ${nextThemeLabel.toLowerCase()}`);
-  themeToggle.dataset.tooltip=nextThemeLabel;
-  themeToggleLabel.textContent=nextThemeLabel;
-}
-
-syncThemeToggle();
-themeToggle.addEventListener('click',()=>{
-  const nextTheme=document.documentElement.dataset.theme==='dark'?'light':'dark';
-  document.documentElement.dataset.theme=nextTheme;
-  localStorage.setItem('ucic-theme',nextTheme);
-  syncThemeToggle();
-});
 
 function setSidebarCompact(isCompact,persist=true){
   sidebarIsCompact=isCompact;
