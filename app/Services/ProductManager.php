@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Product;
 use App\Models\ProductDocument;
+use App\Models\User;
 use Closure;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -15,13 +16,14 @@ use Throwable;
 
 class ProductManager
 {
-    public function save(Product $product, array $data): Product
+    public function save(Product $product, array $data, ?User $actor = null): Product
     {
         $image = $data['image'] ?? null;
         unset($data['image']);
 
-        return $this->mutate(function (array &$written, array &$retired) use ($product, $data, $image): Product {
+        return $this->mutate(function (array &$written, array &$retired) use ($product, $data, $image, $actor): Product {
             $product = $product->exists ? $this->lock($product) : $product;
+            $before = $product->exists ? $this->activitySnapshot($product) : null;
             $product->fill($data);
             $this->validateState($product, $data);
             $product->save();
@@ -51,19 +53,37 @@ class ProductManager
                 }
             }
 
-            return $product->refresh();
+            $product->refresh();
+
+            if ($actor !== null) {
+                $product->activities()->create([
+                    'actor_id' => $actor->getKey(),
+                    'actor_name' => $actor->name,
+                    'event' => $before === null ? 'created' : 'updated',
+                    'before' => $before,
+                    'after' => $this->activitySnapshot($product),
+                ]);
+            }
+
+            return $product;
         });
     }
 
-    public function delete(Product $product): void
+    public function delete(Product $product, ?User $actor = null): void
     {
-        $this->mutate(function (array &$written, array &$retired) use ($product): void {
+        $this->mutate(function (array &$written, array &$retired) use ($product, $actor): void {
             $product = $this->lock($product);
-            $retired['local'] = $product->documents()->pluck('path')->all();
-            if ($product->image_path) {
-                $retired['public'][] = $product->image_path;
-            }
+            $before = $this->activitySnapshot($product);
             $product->delete();
+
+            if ($actor !== null) {
+                $product->activities()->create([
+                    'actor_id' => $actor->getKey(),
+                    'actor_name' => $actor->name,
+                    'event' => 'soft_deleted',
+                    'before' => $before,
+                ]);
+            }
         });
     }
 
@@ -86,6 +106,23 @@ class ProductManager
     private function lock(Product $product): Product
     {
         return Product::query()->lockForUpdate()->findOrFail($product->getKey());
+    }
+
+    /** @return array<string, mixed> */
+    private function activitySnapshot(Product $product): array
+    {
+        return [
+            ...$product->only([
+                'name', 'technology_category', 'product_form', 'image_path', 'description', 'main_function',
+                'how_it_works', 'lead_engineer', 'person_in_charge', 'affiliation', 'start_date', 'end_date',
+                'development_status', 'tech_stack', 'hardware_components', 'haki_status', 'haki_type',
+                'haki_number', 'funding_source', 'asset_ownership',
+            ]),
+            'team_members' => $product->teamMembers()->orderBy('id')->pluck('name')->all(),
+            'source_links' => $product->links()->where('kind', 'source')->orderBy('id')->pluck('url')->all(),
+            'demo_links' => $product->links()->where('kind', 'demo')->orderBy('id')->pluck('url')->all(),
+            'documents' => $product->documents()->orderBy('kind')->get(['kind', 'original_name', 'size'])->toArray(),
+        ];
     }
 
     private function validateState(Product $product, array $data): void
@@ -194,7 +231,7 @@ class ProductManager
     }
 
     /**
-     * @param array{local: list<string>, public: list<string>} $filesByDisk
+     * @param  array{local: list<string>, public: list<string>}  $filesByDisk
      */
     private function removeFiles(array $filesByDisk): void
     {

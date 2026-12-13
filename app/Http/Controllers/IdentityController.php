@@ -16,6 +16,6 @@ class IdentityController extends Controller
 
     public function update(SaveProductRequest $request, Product $product, ProductManager $manager): ProductResource
     {
-        return $this->show($manager->save($product, $request->validated()));
+        return $this->show($manager->save($product, $request->validated(), $request->user()));
     }
 }

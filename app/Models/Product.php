@@ -6,9 +6,12 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Product extends Model
 {
+    use SoftDeletes;
+
     public const PRODUCT_FORMS = ['Web', 'Mobile', 'Sistem Informasi', 'Perangkat/Robot', 'Lainnya'];
 
     public const HARDWARE_FORM = 'Perangkat/Robot';
@@ -69,6 +72,11 @@ class Product extends Model
     public function documents(): HasMany
     {
         return $this->hasMany(ProductDocument::class);
+    }
+
+    public function activities(): HasMany
+    {
+        return $this->hasMany(ProductActivity::class)->latest();
     }
 
     public function submission(): HasOne

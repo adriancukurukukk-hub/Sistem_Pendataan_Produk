@@ -1,3 +1,5 @@
+
+
 <?php $__env->startSection('title', 'Dashboard'); ?>
 <?php $__env->startSection('heading', 'Dashboard'); ?>
 <?php $__env->startSection('page-class', 'page-dashboard'); ?>
@@ -49,7 +51,7 @@
 <?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
 <?php endif; ?></a>
-      <a class="btn btn-ghost" href="<?php echo e(route('admin.proposals.index')); ?>">Pengajuan produk <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
+      <a class="btn btn-ghost" href="<?php echo e(route('pages.product-submissions')); ?>">Kelola pengajuan <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'arrow-right']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('icon'); ?>

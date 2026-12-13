@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\ProductSubmission;
 use App\Models\User;
 use App\Notifications\ProductSubmissionNotification;
+use App\Services\ProductSubmissionReportExporter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -24,24 +26,47 @@ class ProductSubmissionController extends Controller
     public function index(Request $request): View
     {
         $viewer = $request->user();
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'status' => ['nullable', Rule::in(ProductSubmission::STATUSES)],
+            'category' => ['nullable', 'string', 'max:255'],
+            'user_id' => ['nullable', 'integer', Rule::exists('users', 'id')],
+            'product_form' => ['nullable', Rule::in(Product::PRODUCT_FORMS)],
+            'development_status' => ['nullable', Rule::in(Product::DEVELOPMENT_STATUSES)],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'sort' => ['nullable', Rule::in(['created_at', 'name', 'status', 'number'])],
+            'direction' => ['nullable', Rule::in(['asc', 'desc'])],
+        ]);
+
         $query = ProductSubmission::query()
             ->visibleTo($viewer)
             ->with(['user:id,name', 'product:id,name'])
-            ->when($request->filled('search'), function (Builder $query) use ($request, $viewer): void {
-                $term = trim((string) $request->query('search'));
+            ->when(filled($filters['search'] ?? null), function (Builder $query) use ($filters, $viewer): void {
+                $term = trim($filters['search']);
                 $query->where(function (Builder $query) use ($term, $viewer): void {
                     $query->where('name', 'like', "%{$term}%");
                     if ($viewer->isAdministrator()) {
-                        $query->orWhereHas('user', fn (Builder $users) => $users->where('name', 'like', "%{$term}%"));
+                        $query->orWhere('number', 'like', "%{$term}%")
+                            ->orWhereHas('user', fn (Builder $users): Builder => $users
+                                ->where('name', 'like', "%{$term}%")
+                                ->orWhere('email', 'like', "%{$term}%"));
                     }
                 });
             })
-            ->when($request->filled('status'), fn (Builder $query) => $query->where('status', $request->query('status')))
-            ->when($viewer->isAdministrator() && $request->filled('category'), fn (Builder $query) => $query->where('technology_category', $request->query('category')))
-            ->when($viewer->isAdministrator() && $request->filled('product_form'), fn (Builder $query) => $query->where('product_form', $request->query('product_form')))
-            ->when($viewer->isAdministrator() && $request->filled('development_status'), fn (Builder $query) => $query->where('development_status', $request->query('development_status')));
+            ->when(isset($filters['status']), fn (Builder $query): Builder => $query->where('status', $filters['status']))
+            ->when($viewer->isAdministrator() && filled($filters['category'] ?? null), fn (Builder $query): Builder => $query->where('technology_category', $filters['category']))
+            ->when($viewer->isAdministrator() && filled($filters['user_id'] ?? null), fn (Builder $query): Builder => $query->where('user_id', $filters['user_id']))
+            ->when($viewer->isAdministrator() && filled($filters['product_form'] ?? null), fn (Builder $query): Builder => $query->where('product_form', $filters['product_form']))
+            ->when($viewer->isAdministrator() && filled($filters['development_status'] ?? null), fn (Builder $query): Builder => $query->where('development_status', $filters['development_status']))
+            ->when($viewer->isAdministrator() && filled($filters['from'] ?? null), fn (Builder $query): Builder => $query->whereDate('created_at', '>=', $filters['from']))
+            ->when($viewer->isAdministrator() && filled($filters['to'] ?? null), fn (Builder $query): Builder => $query->whereDate('created_at', '<=', $filters['to']));
 
-        $submissions = $query->latest()->paginate(15)->withQueryString();
+        $submissions = $query
+            ->orderBy($filters['sort'] ?? 'created_at', $filters['direction'] ?? 'desc')
+            ->orderByDesc('id')
+            ->paginate(15)
+            ->withQueryString();
         $statistics = $viewer->isAdministrator()
             ? ProductSubmission::query()->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status')
             : collect();
@@ -59,6 +84,83 @@ class ProductSubmissionController extends Controller
             'totalSubmissions' => $totalSubmissions,
             'notifications' => $notifications,
             'categories' => Category::query()->orderBy('name')->get(),
+            'users' => $viewer->isAdministrator() ? User::query()->orderBy('name')->get(['id', 'name']) : collect(),
+        ]);
+    }
+
+    public function export(Request $request, string $format, ProductSubmissionReportExporter $exporter): Response
+    {
+        abort_unless($request->user()->isAdministrator(), 403);
+
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'status' => ['nullable', Rule::in(ProductSubmission::STATUSES)],
+            'category' => ['nullable', 'string', 'max:255'],
+            'user_id' => ['nullable', 'integer', Rule::exists('users', 'id')],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'sort' => ['nullable', Rule::in(['created_at', 'name', 'status', 'number'])],
+            'direction' => ['nullable', Rule::in(['asc', 'desc'])],
+        ]);
+
+        $submissions = ProductSubmission::query()
+            ->with('user:id,name,email')
+            ->when(filled($filters['search'] ?? null), function (Builder $query) use ($filters): void {
+                $term = '%'.trim($filters['search']).'%';
+                $query->where(function (Builder $query) use ($term): void {
+                    $query->where('name', 'like', $term)
+                        ->orWhere('number', 'like', $term)
+                        ->orWhereHas('user', fn (Builder $users): Builder => $users
+                            ->where('name', 'like', $term)
+                            ->orWhere('email', 'like', $term));
+                });
+            })
+            ->when(isset($filters['status']), fn (Builder $query): Builder => $query->where('status', $filters['status']))
+            ->when(filled($filters['category'] ?? null), fn (Builder $query): Builder => $query->where('technology_category', $filters['category']))
+            ->when(filled($filters['user_id'] ?? null), fn (Builder $query): Builder => $query->where('user_id', $filters['user_id']))
+            ->when(filled($filters['from'] ?? null), fn (Builder $query): Builder => $query->whereDate('created_at', '>=', $filters['from']))
+            ->when(filled($filters['to'] ?? null), fn (Builder $query): Builder => $query->whereDate('created_at', '<=', $filters['to']))
+            ->orderBy($filters['sort'] ?? 'created_at', $filters['direction'] ?? 'desc')
+            ->orderByDesc('id')
+            ->get();
+
+        if ($format === 'xlsx') {
+            $path = $exporter->excel($submissions);
+
+            return response()->download($path, 'laporan-pengajuan-produk.xlsx', [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ])->deleteFileAfterSend(true);
+        }
+
+        if ($format === 'print') {
+            return response()->view('admin.product-submissions.print', compact('submissions'));
+        }
+
+        abort_unless($format === 'pdf', 404);
+        $lines = [
+            'LAPORAN PENGAJUAN PRODUK UCIC AI CENTER',
+            'Tanggal cetak: '.now()->format('d/m/Y H:i'),
+            'Jumlah data: '.$submissions->count(),
+            str_repeat('-', 86),
+        ];
+
+        foreach ($submissions as $submission) {
+            $lines[] = sprintf(
+                '%s | %s | %s | %s | %s',
+                $submission->number,
+                $submission->name,
+                $submission->user?->name ?? '-',
+                $submission->technology_category,
+                $submission->status,
+            );
+            $lines[] = 'Tanggal: '.$submission->created_at?->format('d/m/Y H:i').' | Catatan: '.($submission->admin_note ?: '-');
+            $lines[] = '';
+        }
+
+        return response($exporter->pdf($lines), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="laporan-pengajuan-produk.pdf"',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 
@@ -184,7 +286,15 @@ class ProductSubmissionController extends Controller
 
         DB::transaction(function () use ($submission, $validated, $request): void {
             $locked = ProductSubmission::query()->lockForUpdate()->findOrFail($submission->getKey());
-            abort_unless(! in_array($locked->status, ['rejected', 'approved'], true) || $locked->status === $validated['status'], 422);
+            $allowedTransitions = [
+                'waiting_review' => ['under_review', 'testing', 'needs_changes', 'approved', 'rejected'],
+                'under_review' => ['under_review', 'testing', 'needs_changes', 'approved', 'rejected'],
+                'testing' => ['under_review', 'testing', 'needs_changes', 'approved', 'rejected'],
+                'needs_changes' => ['needs_changes'],
+                'approved' => ['approved'],
+                'rejected' => ['rejected'],
+            ];
+            abort_unless(in_array($validated['status'], $allowedTransitions[$locked->status] ?? [], true), 422);
             $oldStatus = $locked->status;
             $locked->fill($validated);
             $locked->reviewed_by = $request->user()->getKey();
@@ -194,7 +304,15 @@ class ProductSubmissionController extends Controller
                 $locked->tested_at = now();
             }
             $locked->save();
-            $this->recordActivity($locked, $request->user(), $validated['status'], $validated['admin_note'] ?? "Status berubah dari {$oldStatus} menjadi {$validated['status']}.");
+            $this->recordActivity(
+                $locked,
+                $request->user(),
+                $validated['status'],
+                filled($validated['admin_note'] ?? null)
+                    ? $validated['admin_note']
+                    : "Status berubah dari {$oldStatus} menjadi {$validated['status']}.",
+                ['status_before' => $oldStatus, 'status_after' => $validated['status']],
+            );
         });
 
         $submission->refresh()->user->notify(new ProductSubmissionNotification(
@@ -252,6 +370,12 @@ class ProductSubmissionController extends Controller
                     'forwarded_at' => now(),
                 ])->save();
                 $this->recordActivity($locked, $request->user(), 'forwarded', "Diteruskan sebagai produk resmi #{$product->getKey()}.", ['product_id' => $product->getKey()]);
+                $product->activities()->create([
+                    'actor_id' => $request->user()->getKey(),
+                    'actor_name' => $request->user()->name,
+                    'event' => 'created_from_submission',
+                    'after' => ['submission_id' => $locked->getKey(), 'submission_number' => $locked->number],
+                ]);
             });
         } catch (Throwable $exception) {
             $this->deleteStoredFiles($createdFiles);

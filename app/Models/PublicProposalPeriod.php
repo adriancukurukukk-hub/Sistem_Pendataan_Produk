@@ -7,7 +7,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PublicProposalPeriod extends Model
 {
-    protected $fillable = ['month'];
+    protected $fillable = ['month', 'quota', 'is_open'];
+
+    protected function casts(): array
+    {
+        return ['quota' => 'integer', 'is_open' => 'boolean'];
+    }
 
     public function proposals(): HasMany
     {

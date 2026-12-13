@@ -10,12 +10,14 @@ class PublicProductProposal extends Model
 {
     public const STATUSES = [
         'pending' => 'Menunggu Pemeriksaan',
+        'under_review' => 'Sedang Diperiksa',
+        'revision_requested' => 'Perlu Revisi',
         'accepted' => 'Diterima',
         'rejected' => 'Ditolak',
     ];
 
     protected $fillable = [
-        'name', 'email', 'team_leader', 'team_members', 'study_program', 'semester', 'product_name',
+        'number', 'name', 'email', 'team_leader', 'team_members', 'study_program', 'semester', 'product_name',
         'description', 'link', 'image_path', 'attachment_path', 'attachment_name', 'status',
         'review_notes', 'approved_budget', 'reviewed_by', 'reviewed_at',
         'phone', 'public_proposal_period_id', 'slot', 'approved_unit', 'approved_unit_by',
@@ -23,7 +25,7 @@ class PublicProductProposal extends Model
         'approved_finance_at', 'approved_finance_note', 'approved_foundation', 'approved_foundation_by',
         'approved_foundation_at', 'approved_foundation_note', 'disbursement_status',
         'disbursed_amount', 'disbursed_at', 'result_attachment_path', 'result_attachment_name',
-        'email_status', 'email_sent_at', 'email_error',
+        'email_status', 'email_sent_at', 'email_error', 'archived_at', 'archive_note',
     ];
 
     protected function casts(): array
@@ -41,6 +43,7 @@ class PublicProductProposal extends Model
             'disbursed_amount' => 'decimal:2',
             'disbursed_at' => 'date:Y-m-d',
             'email_sent_at' => 'datetime',
+            'archived_at' => 'datetime',
         ];
     }
 
@@ -52,6 +55,11 @@ class PublicProductProposal extends Model
     public function items(): HasMany
     {
         return $this->hasMany(PublicProductProposalItem::class)->orderBy('id');
+    }
+
+    public function approvedItems(): HasMany
+    {
+        return $this->hasMany(PublicProductProposalApprovedItem::class, 'public_product_proposal_id')->orderBy('id');
     }
 
     public function activities(): HasMany

@@ -2,13 +2,13 @@
 
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\ProductController;
-use App\Http\Controllers\IdentityController;
-use App\Http\Controllers\TechstackController;
-use App\Http\Controllers\LegalityController;
-use App\Http\Controllers\ProductDocumentController;
-use App\Http\Controllers\FinancePlanController;
 use App\Http\Controllers\FinanceAdminController;
+use App\Http\Controllers\FinancePlanController;
+use App\Http\Controllers\IdentityController;
+use App\Http\Controllers\LegalityController;
+use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ProductDocumentController;
+use App\Http\Controllers\TechstackController;
 use App\Models\ProductDocument;
 use Illuminate\Support\Facades\Route;
 
@@ -22,7 +22,7 @@ Route::get('products/{product}/documents/{kind}', [ProductDocumentController::cl
     ->whereIn('kind', ProductDocument::KINDS)
     ->name('products.documents.show');
 
-Route::middleware(['web', 'auth'])->group(function (): void {
+Route::middleware(['web', 'auth', 'active'])->group(function (): void {
     Route::get('finance/history', [FinancePlanController::class, 'history'])
         ->name('finance.history.index');
     Route::get('finance/periods/{month}', [FinancePlanController::class, 'showMonth'])
@@ -38,6 +38,16 @@ Route::middleware(['web', 'auth'])->group(function (): void {
         ->name('finance.submissions.submit');
 
     Route::middleware('can:admin')->group(function (): void {
+        Route::get('finance/admin/workspace', [FinanceAdminController::class, 'workspace'])->name('finance.admin.workspace');
+        Route::put('finance/admin/opening-balance', [FinanceAdminController::class, 'saveOpeningBalance'])->name('finance.admin.opening-balance.update');
+        Route::get('finance/admin/incomes', [FinanceAdminController::class, 'incomes'])->name('finance.admin.incomes.index');
+        Route::get('finance/admin/transactions', [FinanceAdminController::class, 'transactions'])->name('finance.admin.transactions.index');
+        Route::post('finance/admin/incomes', [FinanceAdminController::class, 'storeIncome'])->name('finance.admin.incomes.store');
+        Route::delete('finance/admin/incomes/{income}', [FinanceAdminController::class, 'destroyIncome'])->whereNumber('income')->name('finance.admin.incomes.destroy');
+        Route::post('finance/admin/allocations', [FinanceAdminController::class, 'storeAllocation'])->name('finance.admin.allocations.store');
+        Route::put('finance/admin/allocations/{allocation}', [FinanceAdminController::class, 'updateAllocation'])->whereNumber('allocation')->name('finance.admin.allocations.update');
+        Route::delete('finance/admin/allocations/{allocation}', [FinanceAdminController::class, 'destroyAllocation'])->whereNumber('allocation')->name('finance.admin.allocations.destroy');
+        Route::get('finance/admin/export', [FinanceAdminController::class, 'export'])->name('finance.admin.export');
         Route::get('finance/admin/proposals', [FinanceAdminController::class, 'proposalOptions'])->name('finance.admin.proposals');
         Route::get('finance/admin/overview/{year}', [FinanceAdminController::class, 'overview'])
             ->where('year', '\\d{4}')

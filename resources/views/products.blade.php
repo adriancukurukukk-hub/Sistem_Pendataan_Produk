@@ -486,8 +486,8 @@ $('productTable').addEventListener('click',async e=>{
   if(ed)return openForm(rows.find(p=>p.id===+ed.dataset.edit));
   if(!del)return;
   const p=rows.find(r=>r.id===+del.dataset.del);
-  if(!await confirmDialog(`Hapus produk "${p.name}"? Tindakan ini tidak dapat dibatalkan.`,{title:'Hapus produk'}))return;
-  try{await api('/products/'+p.id,{method:'DELETE'});toast('Produk dihapus');await load()}
+  if(!await confirmDialog(`Arsipkan produk "${p.name}"? Data dan dokumennya akan tetap tersimpan.`,{title:'Arsipkan produk',okText:'Arsipkan'}))return;
+  try{await api('/products/'+p.id,{method:'DELETE'});toast('Produk diarsipkan dan disembunyikan dari katalog');await load()}
   catch(err){toast(err.message,'error')}
 });
 

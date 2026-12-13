@@ -8,6 +8,7 @@ use App\Http\Resources\ProductResource;
 use App\Models\Product;
 use App\Services\ProductManager;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
@@ -48,7 +49,7 @@ class ProductController extends Controller
 
     public function store(SaveProductRequest $request, ProductManager $manager): ProductResource
     {
-        return $this->show($manager->save(new Product, $request->validated()));
+        return $this->show($manager->save(new Product, $request->validated(), $request->user()));
     }
 
     public function show(Product $product): ProductResource
@@ -58,12 +59,12 @@ class ProductController extends Controller
 
     public function update(SaveProductRequest $request, Product $product, ProductManager $manager): ProductResource
     {
-        return $this->show($manager->save($product, $request->validated()));
+        return $this->show($manager->save($product, $request->validated(), $request->user()));
     }
 
-    public function destroy(Product $product, ProductManager $manager): Response
+    public function destroy(Request $request, Product $product, ProductManager $manager): Response
     {
-        $manager->delete($product);
+        $manager->delete($product, $request->user());
 
         return response()->noContent();
     }

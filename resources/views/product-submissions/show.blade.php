@@ -5,7 +5,7 @@
 @section('page-class', 'page-product-submission-detail')
 
 @php($isAdministrator = auth()->user()->isAdministrator())
-@php($statusLabels = ['waiting_review' => 'Menunggu Pemeriksaan', 'under_review' => 'Sedang Ditinjau', 'testing' => 'Dalam Pengujian', 'needs_changes' => 'Perlu Perbaikan', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'])
+@php($statusLabels = ['waiting_review' => 'Pending', 'under_review' => 'Under Review', 'testing' => 'Dalam Pengujian', 'needs_changes' => 'Revision Required', 'approved' => 'Approved', 'rejected' => 'Rejected'])
 
 @section('content')
 <section class="finance-intro submission-detail-intro"><div><span class="finance-eyebrow">{{ $submission->number }}</span><h1>{{ $submission->name }}</h1><p>Status: <strong>{{ $statusLabels[$submission->status] ?? $submission->status }}</strong> · Diajukan {{ $submission->created_at->format('d M Y H:i') }}</p></div><a class="btn btn-light" href="{{ route('pages.product-submissions') }}">Kembali ke Daftar</a></section>
@@ -36,7 +36,7 @@
       @if($submission->product_id)<section class="card detail-card"><h2>Produk Resmi</h2><p>Pengajuan diteruskan sebagai produk #{{ $submission->product_id }}.</p></section>@endif
     @else
       <section class="card detail-card"><h2>Informasi Pengaju</h2><strong>{{ $submission->user->name }}</strong><p>{{ $submission->user->email }}</p><span class="submission-status status-{{ $submission->status }}">{{ $statusLabels[$submission->status] ?? $submission->status }}</span>@if($submission->tested_at)<p>Diuji oleh {{ $submission->tester?->name ?? 'Administrator' }} pada {{ $submission->tested_at->format('d M Y H:i') }}.</p>@endif</section>
-      <form class="card detail-card review-form" method="POST" action="{{ route('product-submissions.review', $submission) }}">
+      <form class="card detail-card review-form" method="POST" action="{{ route('product-submissions.review', $submission) }}" onsubmit="return confirm('Simpan tindakan pemeriksaan untuk pengajuan ini?')">
         @csrf @method('PATCH')<h2>Pemeriksaan dan Evaluasi</h2>
         <label class="field">Kelengkapan Data<textarea name="completeness_evaluation">{{ old('completeness_evaluation', $submission->completeness_evaluation) }}</textarea></label>
         <label class="field">Kegunaan Produk<textarea name="usefulness_evaluation">{{ old('usefulness_evaluation', $submission->usefulness_evaluation) }}</textarea></label>
@@ -45,8 +45,8 @@
         <label class="field">Catatan Pengujian<textarea name="testing_notes">{{ old('testing_notes', $submission->testing_notes) }}</textarea></label>
         <label class="field">Masalah yang Ditemukan<textarea name="problems">{{ old('problems', $submission->problems) }}</textarea></label>
         <label class="field">Rekomendasi Perbaikan<textarea name="recommendations">{{ old('recommendations', $submission->recommendations) }}</textarea></label>
-        <label class="field">Catatan untuk User<textarea name="admin_note">{{ old('admin_note', $submission->admin_note) }}</textarea></label>
-        <label class="field">Status Keputusan<select name="status" required>@foreach(['under_review' => 'Sedang Ditinjau', 'testing' => 'Dalam Pengujian', 'needs_changes' => 'Perlu Perbaikan', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'] as $status => $label)<option value="{{ $status }}" @selected(old('status', $submission->status === 'waiting_review' ? 'under_review' : $submission->status) === $status)>{{ $label }}</option>@endforeach</select></label>
+        <label class="field">Catatan untuk User<textarea id="submissionAdminNote" name="admin_note">{{ old('admin_note', $submission->admin_note) }}</textarea></label>
+        <label class="field">Status Keputusan<select id="submissionDecision" name="status" required>@foreach(['under_review' => 'Under Review', 'testing' => 'Dalam Pengujian', 'needs_changes' => 'Revision Required', 'approved' => 'Approved', 'rejected' => 'Rejected'] as $status => $label)<option value="{{ $status }}" @selected(old('status', $submission->status === 'waiting_review' ? 'under_review' : $submission->status) === $status)>{{ $label }}</option>@endforeach</select></label>
         <button class="btn btn-primary" type="submit">Simpan Evaluasi</button>
       </form>
       @if($submission->status === 'approved' && ! $submission->product_id)
@@ -65,4 +65,18 @@
 @media(max-width:850px){.submission-detail-grid{grid-template-columns:1fr}.submission-detail-aside{grid-row:1}}
 @media(max-width:560px){.detail-facts{grid-template-columns:1fr}.detail-facts .wide,.submission-detail-image{grid-column:auto}.submission-detail-intro{align-items:flex-start;flex-direction:column}}
 </style>
+@endpush
+
+@push('scripts')
+<script>
+const submissionDecision = document.getElementById('submissionDecision');
+const submissionAdminNote = document.getElementById('submissionAdminNote');
+if (submissionDecision && submissionAdminNote) {
+  const updateRequiredReviewNote = () => {
+    submissionAdminNote.required = ['needs_changes', 'rejected'].includes(submissionDecision.value);
+  };
+  submissionDecision.addEventListener('change', updateRequiredReviewNote);
+  updateRequiredReviewNote();
+}
+</script>
 @endpush

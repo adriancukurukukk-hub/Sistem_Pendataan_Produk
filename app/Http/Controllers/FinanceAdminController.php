@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\FinanceAnnualBudget;
+use App\Models\FinanceBudgetAllocation;
 use App\Models\FinanceExpense;
+use App\Models\FinanceIncome;
 use App\Models\FinanceMonthlyBudget;
+use App\Models\Product;
 use App\Models\PublicProductProposal;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,10 +27,248 @@ class FinanceAdminController extends Controller
         7 => 'Juli', 8 => 'Agustus', 9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
     ];
 
+    public function workspace(Request $request): JsonResponse
+    {
+        $year = (int) $request->query('year', now()->year);
+        abort_unless($year >= 2000 && $year <= 2100, 422);
+        $this->ensureCashSettings();
+        $incomes = FinanceIncome::query()->where('period', 'like', sprintf('%04d-%%', $year));
+        $expenses = FinanceExpense::query()->where('period', 'like', sprintf('%04d-%%', $year));
+        $incomeTotal = (float) $incomes->sum('amount');
+        $expenseTotal = (float) $expenses->sum('total_amount');
+        $opening = (float) DB::table('finance_cash_settings')->value('opening_balance');
+        $annual = (float) FinanceAnnualBudget::query()->where('year', $year)->value('total_amount');
+        $annualModel = FinanceAnnualBudget::query()->with('monthlyAllocations')->where('year', $year)->first();
+        $monthAllocations = $annualModel?->monthlyAllocations->keyBy('month') ?? collect();
+        $allocationTotal = (float) FinanceBudgetAllocation::query()->where('year', $year)->sum('amount');
+        $transactions = collect();
+        $incomes->latest('income_date')->limit(12)->get()->each(fn (FinanceIncome $income) => $transactions->push([
+            'id' => $income->id, 'type' => 'Pemasukan', 'date' => $income->income_date->format('Y-m-d'), 'number' => $income->transaction_number,
+            'category' => $income->category, 'description' => $income->description ?: $income->source_name, 'related' => $income->source_name, 'amount' => $income->amount,
+        ]));
+        $expenses->with('proposal:id,product_name')->latest('expense_date')->limit(12)->get()->each(fn (FinanceExpense $expense) => $transactions->push([
+            'id' => $expense->id, 'type' => 'Pengeluaran', 'date' => $expense->expense_date->format('Y-m-d'), 'number' => $expense->transaction_number,
+            'category' => $expense->category, 'description' => $expense->item_name, 'related' => $expense->proposal?->product_name ?? $expense->product_name ?? $expense->activity_name ?? 'Operasional', 'amount' => $expense->total_amount,
+        ]));
+        $months = [];
+        for ($month = 1; $month <= 12; $month++) {
+            $period = sprintf('%04d-%02d', $year, $month);
+            $budgetAmount = (float) ($monthAllocations->get($month)?->amount ?? 0);
+            $spentAmount = (float) FinanceExpense::query()->where('period', $period)->sum('total_amount');
+            $months[] = ['period' => $period, 'name' => self::MONTHS[$month], 'budget' => $budgetAmount, 'spent' => $spentAmount, 'remaining' => $budgetAmount - $spentAmount,
+                'income' => (float) FinanceIncome::query()->where('period', $period)->sum('amount'),
+                'expense' => $spentAmount];
+        }
+
+        return response()->json(['data' => [
+            'summary' => ['opening_balance' => $opening, 'cash_balance' => $opening + $incomeTotal - $expenseTotal,
+                'income' => $incomeTotal, 'expense' => $expenseTotal, 'annual_budget' => $annual,
+                'allocation' => $allocationTotal, 'remaining_budget' => max(0, $annual - $expenseTotal)],
+            'months' => $months, 'transactions' => $transactions->sortByDesc('date')->take(12)->values(),
+            'categories' => FinanceExpense::query()->selectRaw('category, SUM(total_amount) as total')->where('period', 'like', sprintf('%04d-%%', $year))->groupBy('category')->orderByDesc('total')->get(),
+            'products' => FinanceBudgetAllocation::query()->with('product:id,name')->where('year', $year)->latest()->get()->map(function (FinanceBudgetAllocation $allocation): array {
+                $spent = FinanceExpense::query()->where('product_id', $allocation->product_id)->where('period', 'like', sprintf('%04d-%%', $allocation->year))->sum('total_amount');
+
+                return ['id' => $allocation->id, 'name' => $allocation->name, 'type' => $allocation->type, 'category' => $allocation->category, 'product_id' => $allocation->product_id, 'product_name' => $allocation->product_name,
+                    'period' => $allocation->month ? sprintf('%04d-%02d', $allocation->year, $allocation->month) : (string) $allocation->year,
+                    'amount' => $allocation->amount, 'spent' => (float) $spent, 'remaining' => (float) $allocation->amount - (float) $spent];
+            }),
+            'product_options' => Product::query()->orderBy('name')->get(['id', 'name']),
+        ]]);
+    }
+
+    public function saveOpeningBalance(Request $request): JsonResponse
+    {
+        $data = $request->validate(['opening_balance' => ['required', 'numeric', 'min:0', 'max:99999999999999.99']]);
+        DB::table('finance_cash_settings')->updateOrInsert(['id' => 1], ['opening_balance' => $data['opening_balance'], 'updated_by' => $request->user()->getKey(), 'updated_at' => now(), 'created_at' => now()]);
+
+        return response()->json(['data' => ['opening_balance' => $data['opening_balance']]]);
+    }
+
+    public function storeIncome(Request $request): JsonResponse
+    {
+        $data = $request->validate(['income_date' => ['required', 'date_format:Y-m-d'], 'source_name' => ['required', 'string', 'max:255'], 'category' => ['required', 'string', 'max:100'], 'amount' => ['required', 'numeric', 'gt:0', 'max:99999999999999.99'], 'description' => ['nullable', 'string', 'max:5000'], 'receipt' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:10240']]);
+        $path = $request->file('receipt')?->store('finance-incomes/receipts', 'local');
+        unset($data['receipt']);
+        $income = FinanceIncome::create(['transaction_number' => 'IN-'.now()->format('Y').'-'.Str::upper(Str::random(10)), ...$data, 'period' => substr($data['income_date'], 0, 7), 'receipt_path' => $path, 'receipt_name' => $request->file('receipt')?->getClientOriginalName(), 'created_by' => $request->user()->getKey()]);
+
+        return response()->json(['data' => $income], 201);
+    }
+
+    public function incomes(Request $request): JsonResponse
+    {
+        $data = $request->validate(['year' => ['required', 'integer', 'between:2000,2100'], 'month' => ['nullable', 'integer', 'between:1,12'], 'search' => ['nullable', 'string', 'max:255']]);
+        $query = FinanceIncome::query()->where('period', 'like', sprintf('%04d-%%', $data['year']))->when(isset($data['month']), fn (Builder $q) => $q->where('period', sprintf('%04d-%02d', $data['year'], $data['month'])))->when(filled($data['search'] ?? null), fn (Builder $q) => $q->where(fn (Builder $x) => $x->where('source_name', 'like', '%'.$data['search'].'%')->orWhere('description', 'like', '%'.$data['search'].'%')));
+
+        return response()->json(['data' => $query->latest('income_date')->paginate(20)]);
+    }
+
+    public function transactions(Request $request): JsonResponse
+    {
+        $filters = $request->validate(['year' => ['required', 'integer', 'between:2000,2100'], 'month' => ['nullable', 'integer', 'between:1,12'], 'type' => ['nullable', 'in:income,expense'], 'category' => ['nullable', 'string', 'max:100'], 'search' => ['nullable', 'string', 'max:255'], 'date_from' => ['nullable', 'date_format:Y-m-d'], 'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from']]);
+        $period = isset($filters['month']) ? sprintf('%04d-%02d', $filters['year'], $filters['month']) : sprintf('%04d-%%', $filters['year']);
+        $incomeRows = collect();
+        $expenseRows = collect();
+        if (($filters['type'] ?? 'income') === 'income' || empty($filters['type'])) {
+            $incomeRows = FinanceIncome::query()->where('period', isset($filters['month']) ? '=' : 'like', $period)
+                ->when(isset($filters['date_from']), fn (Builder $q) => $q->whereDate('income_date', '>=', $filters['date_from']))
+                ->when(isset($filters['date_to']), fn (Builder $q) => $q->whereDate('income_date', '<=', $filters['date_to']))
+                ->when(isset($filters['category']), fn (Builder $q) => $q->where('category', $filters['category']))
+                ->when(filled($filters['search'] ?? null), fn (Builder $q) => $q->where(fn (Builder $x) => $x->where('transaction_number', 'like', '%'.$filters['search'].'%')->orWhere('source_name', 'like', '%'.$filters['search'].'%')->orWhere('description', 'like', '%'.$filters['search'].'%')))
+                ->get()->map(fn (FinanceIncome $row): array => ['id' => $row->id, 'type' => 'Pemasukan', 'type_key' => 'income', 'number' => $row->transaction_number, 'date' => $row->income_date->format('Y-m-d'), 'category' => $row->category, 'description' => $row->description ?: $row->source_name, 'related' => $row->source_name, 'amount' => (float) $row->amount, 'source' => 'Pencatatan langsung']);
+        }
+        if (($filters['type'] ?? 'expense') === 'expense' || empty($filters['type'])) {
+            $expenseRows = FinanceExpense::query()->with('proposal:id,product_name')->where('period', isset($filters['month']) ? '=' : 'like', $period)
+                ->when(isset($filters['date_from']), fn (Builder $q) => $q->whereDate('expense_date', '>=', $filters['date_from']))
+                ->when(isset($filters['date_to']), fn (Builder $q) => $q->whereDate('expense_date', '<=', $filters['date_to']))
+                ->when(isset($filters['category']), fn (Builder $q) => $q->where('category', $filters['category']))
+                ->when(filled($filters['search'] ?? null), fn (Builder $q) => $q->where(fn (Builder $x) => $x->where('transaction_number', 'like', '%'.$filters['search'].'%')->orWhere('item_name', 'like', '%'.$filters['search'].'%')->orWhere('product_name', 'like', '%'.$filters['search'].'%')->orWhere('activity_name', 'like', '%'.$filters['search'].'%')))
+                ->get()->map(fn (FinanceExpense $row): array => ['id' => $row->id, 'type' => 'Pengeluaran', 'type_key' => 'expense', 'number' => $row->transaction_number, 'date' => $row->expense_date->format('Y-m-d'), 'category' => $row->category, 'description' => $row->item_name, 'related' => $row->proposal?->product_name ?? $row->product_name ?? $row->activity_name ?? 'Operasional', 'amount' => (float) $row->total_amount, 'source' => $row->source === 'proposal' ? 'Pengajuan produk' : 'Pencatatan langsung']);
+        }
+        $rows = $incomeRows->concat($expenseRows)->sortByDesc('date')->values();
+
+        return response()->json(['data' => $rows]);
+    }
+
+    public function destroyIncome(FinanceIncome $income): JsonResponse
+    {
+        $income->delete();
+
+        return response()->json([], 204);
+    }
+
+    public function storeAllocation(Request $request): JsonResponse
+    {
+        $data = $request->validate(['name' => ['required', 'string', 'max:255'], 'type' => ['required', 'in:product,operational'], 'category' => ['required', 'string', 'max:100'], 'year' => ['required', 'integer', 'between:2000,2100'], 'month' => ['nullable', 'integer', 'between:1,12'], 'product_id' => ['nullable', 'integer', 'exists:products,id'], 'product_name' => ['nullable', 'string', 'max:255'], 'amount' => ['required', 'numeric', 'gt:0', 'max:99999999999999.99'], 'description' => ['nullable', 'string', 'max:5000']]);
+        if ($data['type'] === 'product' && blank($data['product_name'] ?? null) && empty($data['product_id'])) {
+            throw ValidationException::withMessages(['product_name' => 'Pilih produk atau isi nama produk baru.']);
+        }
+        $data['created_by'] = $request->user()->getKey();
+        $allocation = FinanceBudgetAllocation::create($data);
+
+        return response()->json(['data' => $allocation], 201);
+    }
+
+    public function destroyAllocation(FinanceBudgetAllocation $allocation): JsonResponse
+    {
+        $allocation->delete();
+
+        return response()->json([], 204);
+    }
+
+    public function updateAllocation(Request $request, FinanceBudgetAllocation $allocation): JsonResponse
+    {
+        $data = $request->validate(['name' => ['required', 'string', 'max:255'], 'type' => ['required', 'in:product,operational'], 'category' => ['required', 'string', 'max:100'], 'year' => ['required', 'integer', 'between:2000,2100'], 'month' => ['nullable', 'integer', 'between:1,12'], 'product_id' => ['nullable', 'integer', 'exists:products,id'], 'product_name' => ['nullable', 'string', 'max:255'], 'amount' => ['required', 'numeric', 'gt:0', 'max:99999999999999.99'], 'description' => ['nullable', 'string', 'max:5000']]);
+        $data['updated_by'] = $request->user()->getKey();
+        $allocation->update($data);
+
+        return response()->json(['data' => $allocation->fresh()]);
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        $data = $request->validate(['year' => ['required', 'integer', 'between:2000,2100'], 'month' => ['nullable', 'integer', 'between:1,12'], 'format' => ['nullable', 'in:csv,pdf']]);
+        $period = sprintf('%04d-%%', $data['year']);
+        $monthFilter = isset($data['month']) ? sprintf('%04d-%02d', $data['year'], $data['month']) : null;
+        if (($data['format'] ?? 'csv') === 'pdf') {
+            $incomes = FinanceIncome::query()->where('period', $monthFilter ? '=' : 'like', $monthFilter ?? $period)->orderBy('income_date')->get();
+            $expenses = FinanceExpense::query()->with('proposal:id,product_name')->where('period', $monthFilter ? '=' : 'like', $monthFilter ?? $period)->orderBy('expense_date')->get();
+            $lines = ['LAPORAN KEUANGAN UCIC AI CENTER', 'Periode: '.($monthFilter ?? (string) $data['year']), ''];
+            $totalIncome = (float) $incomes->sum('amount');
+            $totalExpense = (float) $expenses->sum('total_amount');
+            $lines[] = 'Total pemasukan: Rp '.number_format($totalIncome, 0, ',', '.');
+            $lines[] = 'Total pengeluaran: Rp '.number_format($totalExpense, 0, ',', '.');
+            $lines[] = 'Saldo bersih periode: Rp '.number_format($totalIncome - $totalExpense, 0, ',', '.');
+            $lines[] = '';
+            $lines[] = 'Tanggal | Jenis | Kategori | Keterangan | Nominal';
+            foreach ($incomes as $income) {
+                $lines[] = $income->income_date->format('Y-m-d').' | Masuk | '.$income->category.' | '.$income->source_name.' | Rp '.number_format((float) $income->amount, 0, ',', '.');
+            }
+            foreach ($expenses as $expense) {
+                $related = $expense->proposal?->product_name ?? $expense->product_name ?? $expense->activity_name ?? 'Operasional';
+                $lines[] = $expense->expense_date->format('Y-m-d').' | Keluar | '.$expense->category.' | '.$expense->item_name.' - '.$related.' | Rp '.number_format((float) $expense->total_amount, 0, ',', '.');
+            }
+            $pdf = $this->buildSimplePdf($lines);
+
+            return response()->streamDownload(static function () use ($pdf): void {
+                echo $pdf;
+            }, 'laporan-keuangan-'.$data['year'].'.pdf', ['Content-Type' => 'application/pdf']);
+        }
+        $filename = 'laporan-keuangan-'.$data['year'].'.csv';
+
+        return response()->streamDownload(function () use ($data, $period): void {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['Nomor Transaksi', 'Tanggal', 'Jenis', 'Kategori', 'Keterangan', 'Produk/Kegiatan', 'Nominal']);
+            $monthFilter = isset($data['month']) ? sprintf('%04d-%02d', $data['year'], $data['month']) : null;
+            $incomeQuery = FinanceIncome::query();
+            $expenseQuery = FinanceExpense::query()->with('proposal:id,product_name');
+            if ($monthFilter !== null) {
+                $incomeQuery->where('period', $monthFilter);
+                $expenseQuery->where('period', $monthFilter);
+            } else {
+                $incomeQuery->where('period', 'like', $period);
+                $expenseQuery->where('period', 'like', $period);
+            }
+            foreach ($incomeQuery->get() as $income) {
+                fputcsv($out, [$income->transaction_number, $income->income_date->format('Y-m-d'), 'Pemasukan', $income->category, $income->description, $income->source_name, $income->amount]);
+            }
+            foreach ($expenseQuery->get() as $expense) {
+                fputcsv($out, [$expense->transaction_number, $expense->expense_date->format('Y-m-d'), 'Pengeluaran', $expense->category, $expense->item_name, $expense->proposal?->product_name ?? $expense->product_name ?? $expense->activity_name, $expense->total_amount]);
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** @param array<int, string> $lines */
+    private function buildSimplePdf(array $lines): string
+    {
+        $pages = array_chunk($lines, 48);
+        $pageIds = [];
+        foreach (array_keys($pages) as $index) {
+            $pageIds[] = 4 + ($index * 2);
+        }
+        $objects = [1 => '<< /Type /Catalog /Pages 2 0 R >>', 2 => '<< /Type /Pages /Kids ['.implode(' ', array_map(fn (int $id): string => $id.' 0 R', $pageIds)).'] /Count '.count($pages).' >>', 3 => '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+        foreach ($pages as $index => $pageLines) {
+            $pageId = 4 + ($index * 2);
+            $contentId = $pageId + 1;
+            $stream = "BT\n/F1 9 Tf\n42 800 Td\n";
+            foreach ($pageLines as $line) {
+                $text = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $line) ?: '';
+                $text = str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], substr($text, 0, 145));
+                $stream .= '('.$text.") Tj\n0 -15 Td\n";
+            }
+            $stream .= 'ET';
+            $objects[$pageId] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 3 0 R >> >> /Contents '.$contentId.' 0 R >>';
+            $objects[$contentId] = '<< /Length '.strlen($stream).">>\nstream\n".$stream."\nendstream";
+        }
+        ksort($objects);
+        $pdf = "%PDF-1.4\n%UCIC\n";
+        $offsets = [0];
+        foreach ($objects as $id => $object) {
+            $offsets[$id] = strlen($pdf);
+            $pdf .= $id." 0 obj\n".$object."\nendobj\n";
+        }
+        $xref = strlen($pdf);
+        $count = count($objects) + 1;
+        $pdf .= "xref\n0 {$count}\n0000000000 65535 f \n";
+        for ($id = 1; $id < $count; $id++) {
+            $pdf .= sprintf("%010d 00000 n \n", $offsets[$id]);
+        }
+        $pdf .= "trailer\n<< /Size {$count} /Root 1 0 R >>\nstartxref\n{$xref}\n%%EOF";
+
+        return $pdf;
+    }
+
+    private function ensureCashSettings(): void
+    {
+        DB::table('finance_cash_settings')->insertOrIgnore(['id' => 1, 'opening_balance' => 0, 'created_at' => now(), 'updated_at' => now()]);
+    }
+
     public function proposalOptions(): JsonResponse
     {
-        $proposals = PublicProductProposal::query()->where('status', 'accepted')->where('disbursement_status', 'bisa dicairkan')
-            ->where('disbursed_amount', '>', 0)->orderBy('product_name')->get(['id', 'product_name', 'slot', 'public_proposal_period_id', 'disbursed_amount']);
+        $proposals = PublicProductProposal::query()->where('status', 'accepted')
+            ->where('approved_budget', '>', 0)->orderBy('product_name')->get(['id', 'product_name', 'slot', 'public_proposal_period_id', 'approved_budget']);
 
         return response()->json(['data' => $proposals]);
     }
@@ -170,8 +411,13 @@ class FinanceAdminController extends Controller
 
         try {
             $expense = DB::transaction(function () use ($data, $receiptPath, $request): FinanceExpense {
-                $proposal = PublicProductProposal::query()->lockForUpdate()->findOrFail($data['public_product_proposal_id']);
-                $this->ensureFundsAvailable($proposal, (float) $data['quantity'] * (float) $data['unit_price'], $data['expense_date']);
+                $proposal = ! empty($data['public_product_proposal_id']) ? PublicProductProposal::query()->lockForUpdate()->findOrFail($data['public_product_proposal_id']) : null;
+                $total = (float) $data['quantity'] * (float) $data['unit_price'];
+                $this->ensureCashAndBudgetAvailable($total, $data['expense_date']);
+                $this->ensureAllocationCap($total, $proposal?->product_name ?? ($data['product_name'] ?? null), $data['product_id'] ?? null, $data['expense_date']);
+                if ($proposal !== null) {
+                    $this->ensureProposalFundsAvailable($proposal, $total);
+                }
                 $expense = FinanceExpense::create([
                     ...$data,
                     'transaction_number' => 'TRX-'.now()->format('Y').'-'.Str::upper(Str::random(10)),
@@ -180,6 +426,10 @@ class FinanceAdminController extends Controller
                     'receipt_path' => $receiptPath,
                     'receipt_name' => $request->file('receipt')?->getClientOriginalName(),
                     'created_by' => $request->user()->getKey(),
+                    'source' => $proposal === null ? 'direct' : 'proposal',
+                    'product_name' => $proposal?->product_name ?? ($data['product_name'] ?? null),
+                    'activity_name' => $data['activity_name'] ?? null,
+                    'category' => $data['category'] ?? 'Operasional',
                 ]);
 
                 return $expense->load('proposal:id,product_name,slot,public_proposal_period_id');
@@ -214,15 +464,24 @@ class FinanceAdminController extends Controller
         try {
             $updated = DB::transaction(function () use ($data, $expense, $newReceipt, $request): FinanceExpense {
                 $expense = FinanceExpense::query()->lockForUpdate()->findOrFail($expense->getKey());
-                $proposal = PublicProductProposal::query()->lockForUpdate()->findOrFail($data['public_product_proposal_id']);
+                $proposal = ! empty($data['public_product_proposal_id']) ? PublicProductProposal::query()->lockForUpdate()->findOrFail($data['public_product_proposal_id']) : null;
                 $total = (float) $data['quantity'] * (float) $data['unit_price'];
-                $this->ensureFundsAvailable($proposal, $total, $data['expense_date'], $expense);
+                $this->ensureCashAndBudgetAvailable($total, $data['expense_date'], $expense);
+                $this->ensureAllocationCap($total, $proposal?->product_name ?? ($data['product_name'] ?? null), $data['product_id'] ?? null, $data['expense_date'], $expense);
+                if ($proposal !== null) {
+                    $this->ensureProposalFundsAvailable($proposal, $total, $expense);
+                }
                 $expense->update([
                     ...$data,
                     'total_amount' => number_format($total, 2, '.', ''),
                     'period' => substr($data['expense_date'], 0, 7),
                     'receipt_path' => $newReceipt ?? $expense->receipt_path,
                     'receipt_name' => $newReceipt !== null ? $request->file('receipt')->getClientOriginalName() : $expense->receipt_name,
+                    'source' => $proposal === null ? 'direct' : 'proposal',
+                    'product_name' => $proposal?->product_name ?? ($data['product_name'] ?? null),
+                    'activity_name' => $data['activity_name'] ?? null,
+                    'category' => $data['category'] ?? 'Operasional',
+                    'updated_by' => $request->user()->getKey(),
                 ]);
 
                 return $expense->load('proposal:id,product_name,slot,public_proposal_period_id');
@@ -243,9 +502,6 @@ class FinanceAdminController extends Controller
 
     public function destroyExpense(FinanceExpense $expense): JsonResponse
     {
-        if ($expense->receipt_path !== null) {
-            Storage::disk('local')->delete($expense->receipt_path);
-        }
         $expense->delete();
 
         return response()->json([], 204);
@@ -265,8 +521,15 @@ class FinanceAdminController extends Controller
     /** @return array<string, mixed> */
     private function validateExpense(Request $request, bool $requireReceipt = true): array
     {
+        $request->merge(['source' => $request->input('source', $request->filled('public_product_proposal_id') ? 'proposal' : 'direct'), 'category' => $request->input('category', 'Operasional')]);
+
         return $request->validate([
-            'public_product_proposal_id' => ['required', 'integer', 'exists:public_product_proposals,id'],
+            'public_product_proposal_id' => ['nullable', 'required_if:source,proposal', 'integer', 'exists:public_product_proposals,id'],
+            'source' => ['nullable', 'in:proposal,direct'],
+            'product_id' => ['nullable', 'integer', 'exists:products,id'],
+            'product_name' => ['nullable', 'string', 'max:255', 'required_if:source,direct'],
+            'activity_name' => ['nullable', 'string', 'max:255'],
+            'category' => ['required', 'string', 'max:100'],
             'item_name' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:5000'],
             'quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
@@ -278,16 +541,16 @@ class FinanceAdminController extends Controller
 
     private function ensureFundsAvailable(PublicProductProposal $proposal, float $newAmount, string $expenseDate, ?FinanceExpense $currentExpense = null): void
     {
-        if ($proposal->status !== 'accepted' || $proposal->disbursement_status !== 'bisa dicairkan' || (float) $proposal->disbursed_amount <= 0) {
-            throw ValidationException::withMessages(['public_product_proposal_id' => 'Produk harus disetujui dan dananya sudah dicairkan sebelum pengeluaran dicatat.']);
+        if ($proposal->status !== 'accepted' || (float) $proposal->approved_budget <= 0) {
+            throw ValidationException::withMessages(['public_product_proposal_id' => 'Pengajuan harus diterima dan memiliki anggaran final sebelum pengeluaran ditautkan. Pencatatan ini tidak menyatakan dana sudah dicairkan.']);
         }
 
         $used = FinanceExpense::query()
             ->where('public_product_proposal_id', $proposal->getKey())
             ->when($currentExpense !== null, fn (Builder $query) => $query->where('id', '!=', $currentExpense->getKey()))
             ->sum('total_amount');
-        if ((float) $used + $newAmount > (float) $proposal->disbursed_amount) {
-            throw ValidationException::withMessages(['quantity' => 'Total pengeluaran melebihi dana yang sudah dicairkan untuk produk ini.']);
+        if ((float) $used + $newAmount > (float) $proposal->approved_budget) {
+            throw ValidationException::withMessages(['quantity' => 'Total pengeluaran melebihi anggaran final yang disetujui untuk produk ini.']);
         }
 
         $year = (int) substr($expenseDate, 0, 4);
@@ -308,6 +571,80 @@ class FinanceAdminController extends Controller
             ->sum('total_amount');
         if ($monthSpent + $newAmount > (float) $allocation || $yearSpent + $newAmount > (float) $budget->total_amount) {
             throw ValidationException::withMessages(['unit_price' => 'Pengeluaran melebihi anggaran yang masih tersedia pada bulan atau tahun tersebut.']);
+        }
+    }
+
+    private function ensureProposalFundsAvailable(PublicProductProposal $proposal, float $amount, ?FinanceExpense $currentExpense = null): void
+    {
+        if ($proposal->status !== 'accepted' || (float) $proposal->approved_budget <= 0) {
+            throw ValidationException::withMessages(['public_product_proposal_id' => 'Pengajuan harus diterima dan memiliki anggaran final sebelum pengeluaran ditautkan. Pencatatan ini tidak menyatakan dana sudah dicairkan.']);
+        }
+        $used = FinanceExpense::query()->where('public_product_proposal_id', $proposal->getKey())
+            ->when($currentExpense !== null, fn (Builder $query) => $query->where('id', '!=', $currentExpense->getKey()))->sum('total_amount');
+        if ((float) $used + $amount > (float) $proposal->approved_budget) {
+            throw ValidationException::withMessages(['unit_price' => 'Total pengeluaran melebihi anggaran final yang disetujui untuk produk ini.']);
+        }
+    }
+
+    private function ensureCashAndBudgetAvailable(float $amount, string $date, ?FinanceExpense $currentExpense = null): void
+    {
+        $this->ensureCashSettings();
+        $settings = DB::table('finance_cash_settings')->where('id', 1)->lockForUpdate()->first();
+        $opening = (float) ($settings?->opening_balance ?? 0);
+        $incomes = (float) FinanceIncome::query()->sum('amount');
+        $expenses = (float) FinanceExpense::query()->when($currentExpense !== null, fn (Builder $query) => $query->where('id', '!=', $currentExpense->getKey()))->sum('total_amount');
+        if ($opening + $incomes - $expenses < $amount) {
+            throw ValidationException::withMessages(['unit_price' => 'Saldo kas tidak mencukupi untuk mencatat pengeluaran ini. Catat dana masuk atau perbarui saldo awal.']);
+        }
+        $year = (int) substr($date, 0, 4);
+        $month = (int) substr($date, 5, 2);
+        $budget = FinanceAnnualBudget::query()->where('year', $year)->first();
+        $allocation = $budget?->monthlyAllocations()->where('month', $month)->value('amount');
+        if ($budget === null || $allocation === null) {
+            throw ValidationException::withMessages(['expense_date' => 'Atur anggaran tahunan dan alokasi bulan transaksi terlebih dahulu.']);
+        }
+        $period = sprintf('%04d-%02d', $year, $month);
+        $spentMonth = FinanceExpense::query()->where('period', $period)->when($currentExpense !== null, fn (Builder $query) => $query->where('id', '!=', $currentExpense->getKey()))->sum('total_amount');
+        $spentYear = FinanceExpense::query()->where('period', 'like', sprintf('%04d-%%', $year))->when($currentExpense !== null, fn (Builder $query) => $query->where('id', '!=', $currentExpense->getKey()))->sum('total_amount');
+        if ((float) $spentMonth + $amount > (float) $allocation || (float) $spentYear + $amount > (float) $budget->total_amount) {
+            throw ValidationException::withMessages(['unit_price' => 'Pengeluaran melebihi anggaran yang masih tersedia pada bulan atau tahun tersebut.']);
+        }
+    }
+
+    private function ensureAllocationCap(float $amount, ?string $name, ?int $productId, string $date, ?FinanceExpense $currentExpense = null): void
+    {
+        if (blank($name) && $productId === null) {
+            return;
+        }
+        $year = (int) substr($date, 0, 4);
+        $month = (int) substr($date, 5, 2);
+        $allocations = FinanceBudgetAllocation::query()->where('year', $year)
+            ->where(function (Builder $query) use ($name, $productId): void {
+                if ($productId !== null) {
+                    $query->where('product_id', $productId);
+                }
+                if (filled($name)) {
+                    $query->orWhere('name', $name)->orWhere('product_name', $name);
+                }
+            })
+            ->where(fn (Builder $query) => $query->whereNull('month')->orWhere('month', $month));
+        $limit = (float) $allocations->sum('amount');
+        if ($limit <= 0) {
+            return;
+        }
+        $usedQuery = FinanceExpense::query()->where('period', 'like', sprintf('%04d-%%', $year))
+            ->where(function (Builder $query) use ($name, $productId): void {
+                if ($productId !== null) {
+                    $query->where('product_id', $productId);
+                }
+                if (filled($name)) {
+                    $query->orWhere('product_name', $name)->orWhere('activity_name', $name)
+                        ->orWhereHas('proposal', fn (Builder $proposal) => $proposal->where('product_name', $name));
+                }
+            })
+            ->when($currentExpense !== null, fn (Builder $query) => $query->where('id', '!=', $currentExpense->getKey()));
+        if ((float) $usedQuery->sum('total_amount') + $amount > $limit) {
+            throw ValidationException::withMessages(['unit_price' => 'Pengeluaran akan melebihi anggaran khusus produk atau kegiatan tersebut.']);
         }
     }
 

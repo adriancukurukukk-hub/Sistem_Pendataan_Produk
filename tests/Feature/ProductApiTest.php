@@ -76,27 +76,29 @@ class ProductApiTest extends TestCase
 
         $this->deleteJson("/api/products/{$id}")->assertNoContent();
         $this->get("/api/products/{$id}")->assertNotFound()->assertJsonStructure(['message']);
-        $this->assertDatabaseMissing('product_team_members', ['product_id' => $id]);
-        $this->assertDatabaseMissing('product_links', ['product_id' => $id]);
+        $this->assertDatabaseHas('products', ['id' => $id]);
+        $this->assertDatabaseHas('product_team_members', ['product_id' => $id]);
+        $this->assertDatabaseHas('product_links', ['product_id' => $id]);
+        $this->assertDatabaseHas('product_activities', ['product_id' => $id, 'event' => 'soft_deleted']);
     }
 
     public function test_product_form_can_save_full_detail_arrays(): void
     {
         $this->post('/api/products', $this->identity([
-        'name' => 'Robot Pintar',
-        'main_function' => 'Membantu proses belajar.',
-        '_team_members_json' => '[{"name":"Rani"}]',
-        '_source_links_json' => '["https://example.com/source"]',
-        '_demo_links_json' => '["https://example.com/demo"]',
-        '_tech_stack_json' => '{"languages":["PHP"],"frameworks":["Laravel"],"tools":["Git"]}',
-        '_hardware_components_json' => '[{"name":"ESP32","description":"Mengirim data."}]',
+            'name' => 'Robot Pintar',
+            'main_function' => 'Membantu proses belajar.',
+            '_team_members_json' => '[{"name":"Rani"}]',
+            '_source_links_json' => '["https://example.com/source"]',
+            '_demo_links_json' => '["https://example.com/demo"]',
+            '_tech_stack_json' => '{"languages":["PHP"],"frameworks":["Laravel"],"tools":["Git"]}',
+            '_hardware_components_json' => '[{"name":"ESP32","description":"Mengirim data."}]',
         ]))->assertCreated()
-        ->assertJsonPath('data.main_function', 'Membantu proses belajar.')
-        ->assertJsonPath('data.team_members.0.name', 'Rani')
-        ->assertJsonPath('data.source_links.0', 'https://example.com/source')
-        ->assertJsonPath('data.demo_links.0', 'https://example.com/demo')
-        ->assertJsonPath('data.tech_stack.languages.0', 'PHP')
-        ->assertJsonPath('data.hardware_components.0.name', 'ESP32');
+            ->assertJsonPath('data.main_function', 'Membantu proses belajar.')
+            ->assertJsonPath('data.team_members.0.name', 'Rani')
+            ->assertJsonPath('data.source_links.0', 'https://example.com/source')
+            ->assertJsonPath('data.demo_links.0', 'https://example.com/demo')
+            ->assertJsonPath('data.tech_stack.languages.0', 'PHP')
+            ->assertJsonPath('data.hardware_components.0.name', 'ESP32');
     }
 
     public function test_validation_applies_to_merged_state_and_returns_json(): void
@@ -181,11 +183,11 @@ class ProductApiTest extends TestCase
         $this->post("{$url}/manual-book", ['file' => $this->pdf('manual.pdf')])->assertCreated();
         $this->getJson("/api/products/{$id}")->assertJsonPath('data.manual_book_available', true);
         $this->deleteJson("/api/products/{$id}")->assertNoContent();
-        $this->assertDatabaseMissing('product_documents', ['product_id' => $id]);
-        $this->assertSame([], $disk->allFiles());
+        $this->assertDatabaseHas('product_documents', ['product_id' => $id, 'kind' => 'manual-book']);
+        $this->assertCount(2, $disk->allFiles());
     }
 
-    public function test_product_images_can_be_uploaded_replaced_and_removed_with_product(): void
+    public function test_product_images_are_preserved_when_a_product_is_soft_deleted(): void
     {
         $disk = Storage::fake('public');
         $created = $this->post('/api/products', $this->identity([
@@ -212,7 +214,8 @@ class ProductApiTest extends TestCase
             ->assertOk()->assertJsonPath('data.image_path', $newPath);
 
         $this->deleteJson("/api/products/{$id}")->assertNoContent();
-        $disk->assertMissing($newPath);
+        $disk->assertExists($newPath);
+        $this->assertDatabaseHas('products', ['id' => $id]);
     }
 
     public function test_failed_document_write_rolls_back_product_and_removes_staged_files(): void

@@ -13,7 +13,7 @@
     <div class="hero-actions">
       <a class="btn btn-yellow" href="{{ route('pages.products', ['add' => 1]) }}"><x-icon name="plus" /> Tambah produk</a>
       <a class="btn btn-ghost" href="{{ route('pages.products') }}">Lihat data produk <x-icon name="arrow-right" /></a>
-      <a class="btn btn-ghost" href="{{ route('admin.proposals.index') }}">Pengajuan produk <x-icon name="arrow-right" /></a>
+      <a class="btn btn-ghost" href="{{ route('pages.product-submissions') }}">Kelola pengajuan <x-icon name="arrow-right" /></a>
     </div>
     @endif
     @endauth

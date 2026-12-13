@@ -4,6 +4,43 @@
 @section('heading', auth()->user()->isAdministrator() ? 'Rencana Keuangan' : 'Pengajuan Keuangan')
 @section('page-class', 'page-finance')
 
+@push('styles')
+<style>
+.finance-intro>div{min-width:0;flex:1}
+.finance-report-card,.ledger-section{min-width:0}
+.finance-report-heading{flex-wrap:wrap}
+.finance-year-picker{min-width:100px}
+.finance-period-picker input,.finance-year-picker input,.finance-report-heading input{max-width:100%}
+.finance-period-summary>div{min-width:0}
+.finance-period-summary strong{overflow-wrap:anywhere}
+.finance-submission-header>div:first-child{min-width:0}
+.finance-form-actions,.finance-approval-form,.finance-disbursement-form,.finance-return-form{min-width:0}
+.finance-form-actions{justify-content:flex-start;flex-wrap:wrap}
+.finance-form-actions .btn,.finance-approval-form>.btn,.finance-disbursement-form .btn,.finance-return-form>.btn{min-width:150px}
+.finance-disbursement-form{flex-wrap:wrap}
+.finance-return-form .finance-field{min-width:0}
+.ledger-section{padding:clamp(15px,2vw,22px)}
+.ledger-form{align-items:end}
+.ledger-form label{min-width:0}
+.ledger-form input,.ledger-form select,.ledger-form textarea{width:100%;min-width:0;min-height:42px}
+.ledger-form#annualBudgetForm{display:grid;grid-template-columns:minmax(220px,1fr) auto;align-items:end}
+.ledger-form#expenseForm{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end}
+.ledger-form-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+.ledger-controls{display:grid;grid-template-columns:repeat(3,minmax(150px,1fr)) auto;align-items:end}
+.ledger-controls label{min-width:0}
+.ledger-controls input,.ledger-controls select{width:100%;min-width:0;min-height:42px}
+.ledger-actions{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.ledger-actions button{min-height:34px;margin:0;padding:7px 10px;border:1px solid #d5e1ee;border-radius:8px;background:#f2f6fa;color:#315879;font-size:11px}
+.ledger-actions .danger{border-color:#f0cfcc;background:#fff3f2;color:#a93226}
+.month-budget-form{display:flex;align-items:center;gap:7px;min-width:205px}
+.month-budget-form input{width:125px;min-width:0;min-height:36px;padding:7px 9px;border:1px solid var(--border);border-radius:8px}
+.month-budget-form .btn{min-height:36px;padding:8px 10px}
+.ledger-controls .btn{min-height:42px}
+@media(max-width:900px){.ledger-form#expenseForm{grid-template-columns:repeat(2,minmax(0,1fr))}.ledger-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.ledger-controls .btn{align-self:end}}
+@media(max-width:560px){.finance-report-heading,.finance-create-row{align-items:stretch;flex-direction:column}.finance-period-summary{grid-template-columns:1fr}.finance-submission-header{flex-direction:column}.finance-amount{text-align:left}.ledger-form#annualBudgetForm,.ledger-form#expenseForm,.ledger-controls{grid-template-columns:1fr}.ledger-form-actions{grid-column:1}.ledger-form-actions .btn{flex:1}.ledger-controls .btn{width:100%}.month-budget-form{min-width:0}.month-budget-form input{flex:1;width:auto}}
+</style>
+@endpush
+
 @section('content')
   <section class="finance-intro">
     <div>
@@ -18,6 +55,7 @@
   </section>
 
   @if(auth()->user()->isAdministrator())
+  @unless(auth()->user()->isAdministrator())
   <section class="finance-report-card">
     <div class="finance-report-heading">
       <div><span class="finance-summary-label">LAPORAN TAHUNAN</span><h2>Rekapitulasi anggaran</h2></div>
@@ -26,9 +64,11 @@
     <div class="finance-report-total"><span>Total tahun terpilih</span><strong id="financeAnnualTotal">Rp0</strong></div>
     <div class="finance-report-table-wrap"><table class="finance-report-table"><thead><tr><th>Periode</th><th>Jumlah pengajuan</th><th>Total anggaran</th></tr></thead><tbody id="financeAnnualRows"><tr><td colspan="3">Memuat laporan...</td></tr></tbody></table></div>
   </section>
+  @endunless
   @include('finance-admin-ledger')
   @endif
 
+  @unless(auth()->user()->isAdministrator())
   <section class="finance-period-summary" aria-live="polite">
     <div><span class="finance-summary-label">Periode</span><strong id="financePeriodLabel">Memuat periode...</strong></div>
     <div><span class="finance-summary-label">Pengajuan pada periode</span><strong id="financeSubmissionCount">0 dari 3</strong></div>
@@ -47,8 +87,10 @@
   <section class="finance-submissions" id="financeSubmissions" aria-live="polite">
     <div class="empty">Memuat pengajuan...</div>
   </section>
+  @endunless
 @endsection
 
+@unless(auth()->user()->isAdministrator())
 @push('scripts')
 @verbatim
 <script>
@@ -265,3 +307,4 @@ if(annualYearInput)loadAnnualReport();
 </script>
 @endverbatim
 @endpush
+@endunless
