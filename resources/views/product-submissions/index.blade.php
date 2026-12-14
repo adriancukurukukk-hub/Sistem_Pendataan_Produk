@@ -47,7 +47,7 @@
         </div>
       </details>
     @endif
-    <div class="submission-filter-actions"><button class="btn btn-primary" type="submit">Terapkan filter</button><a class="btn btn-light" href="{{ route('pages.product-submissions') }}">Reset</a></div>
+    <div class="submission-filter-actions"><a class="btn btn-light" href="{{ route('pages.product-submissions') }}">Reset</a></div>
   </form>
   <div class="table-wrapper">
     <table>
@@ -92,4 +92,21 @@
 .submission-filter-actions .btn{min-height:40px}
 @media(max-width:700px){.submission-export-menu>summary{width:100%}.submission-export-options{position:static;min-width:0;margin-top:7px;box-shadow:none}.submission-filter-main{grid-template-columns:1fr;flex-basis:100%}.submission-advanced-filter{flex:1 1 100%}.submission-advanced-filter>summary{width:100%}.submission-advanced-fields{position:static;width:100%;grid-template-columns:1fr;margin-top:7px;box-shadow:none}.submission-filter-actions{width:100%}.submission-filter-actions .btn{flex:1}}
 </style>
+@endpush
+
+@push('scripts')
+<script>
+document.querySelectorAll('.submission-filters').forEach((form) => {
+  form.querySelectorAll('select, input[type="date"]').forEach((field) => {
+    field.addEventListener('change', () => form.requestSubmit());
+  });
+
+  form.querySelector('input[type="search"]')?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      form.requestSubmit();
+    }
+  });
+});
+</script>
 @endpush

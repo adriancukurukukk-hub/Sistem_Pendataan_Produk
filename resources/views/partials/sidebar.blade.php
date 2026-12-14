@@ -19,19 +19,9 @@
     </a>
     @auth
     @if(auth()->user()->isAdministrator())
-    <a href="{{ route('admin.proposals.dashboard') }}" @class(['menu-submissions', 'active' => request()->routeIs('admin.proposals.*') || request()->routeIs('pages.product-submissions*', 'product-submissions.*')]) data-tooltip="Pengajuan Produk" @if(request()->routeIs('admin.proposals.*') || request()->routeIs('pages.product-submissions*', 'product-submissions.*')) aria-current="page" @endif>
+    <a href="{{ route('admin.proposals.index') }}" @class(['menu-submissions', 'active' => request()->routeIs('admin.proposals.*') || request()->routeIs('pages.product-submissions*', 'product-submissions.*')]) data-tooltip="Pengajuan Produk" @if(request()->routeIs('admin.proposals.*') || request()->routeIs('pages.product-submissions*', 'product-submissions.*')) aria-current="page" @endif>
       <x-icon name="inbox" /><span class="menu-text">Pengajuan Produk</span>
     </a>
-    <div class="sidebar-proposal-links" aria-label="Menu pengelolaan pengajuan">
-      <a href="{{ route('admin.proposals.dashboard') }}" @if(request()->routeIs('admin.proposals.dashboard')) aria-current="page" @endif>Dashboard Pengajuan</a>
-      <a href="{{ route('admin.proposals.index') }}" @if(request()->routeIs('admin.proposals.index')) aria-current="page" @endif>Semua Pengajuan</a>
-      <a href="{{ route('admin.proposals.review') }}" @if(request()->routeIs('admin.proposals.review')) aria-current="page" @endif>Pemeriksaan Proposal</a>
-      <a href="{{ route('admin.proposals.accepted') }}" @if(request()->routeIs('admin.proposals.accepted')) aria-current="page" @endif>Pengajuan Diterima</a>
-      <a href="{{ route('admin.proposals.rejected') }}" @if(request()->routeIs('admin.proposals.rejected')) aria-current="page" @endif>Pengajuan Ditolak</a>
-      <a href="{{ route('admin.proposals.budgets') }}" @if(request()->routeIs('admin.proposals.budgets')) aria-current="page" @endif>Data Anggaran</a>
-      <a href="{{ route('admin.proposals.periods') }}" @if(request()->routeIs('admin.proposals.periods')) aria-current="page" @endif>Periode dan Kuota</a>
-      <a href="{{ route('admin.proposals.archive') }}" @if(request()->routeIs('admin.proposals.archive')) aria-current="page" @endif>Arsip Pengajuan</a>
-    </div>
     <a href="{{ route('admin.finance') }}" @class(['menu-finance', 'active' => request()->routeIs('admin.finance') || request()->routeIs('pages.finance')]) data-tooltip="Rencana Keuangan" @if(request()->routeIs('admin.finance') || request()->routeIs('pages.finance')) aria-current="page" @endif>
       <x-icon name="wallet" /><span class="menu-text">Rencana Keuangan</span>
     </a>
@@ -60,18 +50,6 @@
     @endif
     @endauth
   </nav>
-  @if(auth()->check() && auth()->user()->isAdministrator())
-  <style>
-    .sidebar-proposal-links{display:grid;gap:5px;margin:0 0 10px 47px;padding:7px 0 8px 12px;border-left:1px solid rgba(255,255,255,.23)}
-    .sidebar-proposal-links a{display:flex;align-items:center;min-height:36px;padding:7px 9px;border:1px solid transparent;border-radius:9px;background:transparent;color:#d7e7f5;font-size:13px;font-weight:600;line-height:1.25;text-decoration:none;transition:background .2s ease,border-color .2s ease,color .2s ease,transform .25s cubic-bezier(.16,1,.3,1),box-shadow .2s ease}
-    .sidebar-proposal-links a:hover{transform:translateX(3px);background:rgba(255,255,255,.08);color:#fff}
-    .sidebar-proposal-links a[aria-current="page"]{border-color:rgba(255,255,255,.14);background:linear-gradient(105deg,rgba(255,255,255,.17),rgba(255,255,255,.08));box-shadow:inset 3px 0 0 #f2c94c;color:#fff;font-weight:750;animation:proposal-nav-select .42s cubic-bezier(.16,1,.3,1) both}
-    @keyframes proposal-nav-select{from{opacity:.55;transform:translateX(-7px)}to{opacity:1;transform:translateX(0)}}
-    @media(prefers-reduced-motion:reduce){.sidebar-proposal-links a,.sidebar-proposal-links a[aria-current="page"]{animation:none;transition:none}}
-    .sidebar[data-compact="true"] .sidebar-proposal-links{display:none}
-  </style>
-  @endif
-
   @auth
   <div class="sidebar-footer">
     <div class="sidebar-user" aria-label="Profil pengguna">

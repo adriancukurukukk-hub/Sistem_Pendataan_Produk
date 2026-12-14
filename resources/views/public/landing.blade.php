@@ -527,7 +527,8 @@
         'main .proposal-step-actions > span', 'main .proposal-wizard-heading > *', 'main .proposal-step-heading > *',
         '.landing-footer .footer-brand', '.landing-footer .footer-inner > span',
       ].join(',');
-      const revealTargets = document.querySelectorAll(revealSelector);
+      const hasRevealParent = (element) => Boolean(element.parentElement?.closest('[data-reveal]'));
+      const revealTargets = [...document.querySelectorAll(revealSelector)].filter((element) => !hasRevealParent(element));
       if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         const observedRevealTargets = new WeakSet();
         const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
@@ -538,6 +539,7 @@
           if (root instanceof Element && root.matches(revealSelector)) targets.push(root);
           if (root.querySelectorAll) targets.push(...root.querySelectorAll(revealSelector));
           targets.forEach((element) => {
+            if (hasRevealParent(element)) return;
             if (observedRevealTargets.has(element)) return;
             observedRevealTargets.add(element);
             element.setAttribute('data-reveal', '');

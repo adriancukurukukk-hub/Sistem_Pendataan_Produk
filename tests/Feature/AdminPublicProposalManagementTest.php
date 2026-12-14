@@ -7,12 +7,188 @@ use App\Models\PublicProposalPeriod;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AdminPublicProposalManagementTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_all_proposals_filters_can_be_combined_using_requested_budget_and_real_programs(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $today = now()->toDateString();
+        $matchingProposal = PublicProductProposal::create([
+            'number' => 'PRP-2026-000101', 'name' => 'Ayu Rahma', 'team_leader' => 'Ayu Rahma',
+            'study_program' => 'Teknik Informatika', 'email' => 'ayu@example.test',
+            'product_name' => 'Robot Edukasi', 'description' => 'Proposal robot.', 'status' => 'under_review',
+        ]);
+        $matchingProposal->items()->createMany([
+            ['name' => 'Sensor', 'requested_amount' => 60000, 'description' => 'Sensor jarak'],
+            ['name' => 'Kontroler', 'requested_amount' => 50000, 'description' => 'Papan kendali'],
+        ]);
+        $this->assertSame(110000.0, (float) $matchingProposal->items()->sum('requested_amount'));
+        $this->assertContains($matchingProposal->id, DB::table('public_product_proposal_items')
+            ->select('public_product_proposal_id')
+            ->groupBy('public_product_proposal_id')
+            ->havingRaw('SUM(requested_amount) >= ?', [100000])
+            ->pluck('public_product_proposal_id')
+            ->all());
+
+        $wrongStatus = PublicProductProposal::create([
+            'number' => 'PRP-2026-000102', 'name' => 'Budi Santoso', 'team_leader' => 'Budi Santoso',
+            'study_program' => 'Teknik Informatika', 'email' => 'budi@example.test',
+            'product_name' => 'Robot Edukasi Mini', 'description' => 'Proposal robot.', 'status' => 'pending',
+        ]);
+        $wrongStatus->items()->create(['name' => 'Sensor', 'requested_amount' => 110000, 'description' => 'Sensor jarak']);
+
+        $wrongProgram = PublicProductProposal::create([
+            'number' => 'PRP-2026-000103', 'name' => 'Citra Dewi', 'team_leader' => 'Citra Dewi',
+            'study_program' => 'Sistem Informasi', 'email' => 'citra@example.test',
+            'product_name' => 'Robot Edukasi Pro', 'description' => 'Proposal robot.', 'status' => 'under_review',
+        ]);
+        $wrongProgram->items()->create(['name' => 'Sensor', 'requested_amount' => 110000, 'description' => 'Sensor jarak']);
+
+        $wrongBudget = PublicProductProposal::create([
+            'number' => 'PRP-2026-000104', 'name' => 'Dian Putri', 'team_leader' => 'Dian Putri',
+            'study_program' => 'Teknik Informatika', 'email' => 'dian@example.test',
+            'product_name' => 'Robot Edukasi Hemat', 'description' => 'Proposal robot.', 'status' => 'under_review',
+        ]);
+        $wrongBudget->items()->create(['name' => 'Sensor', 'requested_amount' => 90000, 'description' => 'Sensor jarak']);
+
+        DB::table('public_product_proposals')->where('id', $wrongProgram->id)->update(['created_at' => now()->subDays(10)]);
+
+        foreach ([
+            ['search' => 'PRP-2026-000101'],
+            ['status' => 'under_review'],
+            ['program' => 'Teknik Informatika'],
+            ['from' => $today],
+            ['to' => $today],
+            ['budget_min' => 100000],
+            ['budget_max' => 120000],
+            ['sort' => 'budget_desc'],
+        ] as $singleFilter) {
+            $filterResponse = $this->actingAs($admin)->get(route('admin.proposals.index', $singleFilter));
+            $filterResponse->assertOk()->assertSee('Robot Edukasi');
+        }
+
+        $this->actingAs($admin)
+            ->get(route('admin.proposals.index', [
+                'search' => 'PRP-2026-000101',
+                'status' => 'under_review',
+                'program' => 'Teknik Informatika',
+                'from' => $today,
+                'to' => $today,
+                'budget_min' => 100000,
+                'budget_max' => 120000,
+                'sort' => 'budget_desc',
+            ]))
+            ->assertOk()
+            ->assertSee('Robot Edukasi')
+            ->assertDontSee('Robot Edukasi Mini')
+            ->assertDontSee('Robot Edukasi Pro')
+            ->assertDontSee('Robot Edukasi Hemat')
+            ->assertSee('value="PRP-2026-000101"', false)
+            ->assertSee('Menampilkan 1–1 dari 1 hasil', false);
+    }
+
+    public function test_all_proposals_searches_leader_email_and_product_and_validates_filter_ranges(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        PublicProductProposal::create([
+            'number' => 'PRP-2026-000201', 'name' => 'Nadia Putri', 'team_leader' => 'Nadia Putri',
+            'study_program' => 'Teknik Informatika', 'email' => 'nadia@example.test',
+            'product_name' => 'Aplikasi Kampus', 'description' => 'Aplikasi pendukung kampus.', 'status' => 'pending',
+        ]);
+        $this->actingAs($admin);
+
+        foreach (['Nadia Putri', 'nadia@example.test', 'Aplikasi Kampus'] as $searchTerm) {
+            $this->get(route('admin.proposals.index', ['search' => $searchTerm]))
+                ->assertOk()
+                ->assertSee('Aplikasi Kampus');
+        }
+
+        $this->get(route('admin.proposals.index', ['search' => 'tidak-ada-hasil']))
+            ->assertOk()
+            ->assertSee('Belum ada pengajuan yang sesuai filter.')
+            ->assertSee('Reset Filter');
+
+        $this->get(route('admin.proposals.index'))
+            ->assertOk()
+            ->assertSee('Aplikasi Kampus');
+
+        $this->from(route('admin.proposals.index'))
+            ->get(route('admin.proposals.index', ['from' => now()->addDay()->toDateString(), 'to' => now()->toDateString()]))
+            ->assertRedirect(route('admin.proposals.index'))
+            ->assertSessionHasErrors(['from', 'to']);
+
+        $this->from(route('admin.proposals.index'))
+            ->get(route('admin.proposals.index', ['budget_min' => 200000, 'budget_max' => 100000]))
+            ->assertRedirect(route('admin.proposals.index'))
+            ->assertSessionHasErrors('budget_max');
+    }
+
+    public function test_all_proposals_supports_database_sorting_and_pagination_with_active_filters(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $products = [
+            ['name' => 'Produk Z', 'amount' => 500000, 'created_at' => now()->subDays(3)],
+            ['name' => 'Produk A', 'amount' => 100000, 'created_at' => now()->subDays(2)],
+            ['name' => 'Produk M', 'amount' => 250000, 'created_at' => now()->subDay()],
+        ];
+
+        foreach ($products as $index => $product) {
+            $proposal = PublicProductProposal::create([
+                'number' => sprintf('PRP-2026-%06d', 300 + $index), 'name' => 'Ketua '.$product['name'],
+                'team_leader' => 'Ketua '.$product['name'], 'study_program' => 'Teknik Informatika',
+                'email' => 'ketua'.$index.'@example.test', 'product_name' => $product['name'],
+                'description' => 'Proposal pengujian urutan.', 'status' => 'pending',
+            ]);
+            $proposal->items()->create(['name' => 'Komponen', 'requested_amount' => $product['amount'], 'description' => 'Komponen produk']);
+            DB::table('public_product_proposals')->where('id', $proposal->id)->update(['created_at' => $product['created_at']]);
+        }
+
+        $this->actingAs($admin);
+        $sortExpectations = [
+            'product_asc' => ['Produk A', 'Produk M', 'Produk Z'],
+            'product_desc' => ['Produk Z', 'Produk M', 'Produk A'],
+            'budget_desc' => ['Produk Z', 'Produk M', 'Produk A'],
+            'budget_asc' => ['Produk A', 'Produk M', 'Produk Z'],
+            'oldest' => ['Produk Z', 'Produk A', 'Produk M'],
+            'latest' => ['Produk M', 'Produk A', 'Produk Z'],
+        ];
+
+        foreach ($sortExpectations as $sort => $orderedProducts) {
+            $content = $this->get(route('admin.proposals.index', ['sort' => $sort]))->assertOk()->getContent();
+            $previousPosition = -1;
+            foreach ($orderedProducts as $productName) {
+                $position = strpos($content, $productName);
+                $this->assertNotFalse($position);
+                $this->assertGreaterThan($previousPosition, $position, $sort.' harus mengurutkan '.$productName.' pada posisi yang benar.');
+                $previousPosition = $position;
+            }
+        }
+
+        for ($index = 1; $index <= 16; $index++) {
+            PublicProductProposal::create([
+                'number' => sprintf('PRP-2026-%06d', 400 + $index), 'name' => 'Ketua Batch '.$index,
+                'team_leader' => 'Ketua Batch '.$index, 'study_program' => 'Sistem Informasi',
+                'email' => 'batch'.$index.'@example.test', 'product_name' => sprintf('Produk Batch %02d', $index),
+                'description' => 'Proposal untuk pengujian pagination.', 'status' => 'pending',
+            ]);
+        }
+
+        $this->get(route('admin.proposals.index', ['search' => 'Batch']))
+            ->assertOk()
+            ->assertSee('Menampilkan 1–15 dari 16 hasil', false)
+            ->assertSee('page=2', false)
+            ->assertSee('search=Batch', false);
+
+        $this->get(route('admin.proposals.index', ['search' => 'Batch', 'page' => 2]))
+            ->assertOk()
+            ->assertSee('Menampilkan 16–16 dari 16 hasil', false);
+    }
 
     public function test_admin_can_review_a_proposal_without_overwriting_the_requested_budget_and_archive_it(): void
     {

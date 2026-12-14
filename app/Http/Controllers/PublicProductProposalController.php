@@ -15,7 +15,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -121,13 +120,19 @@ class PublicProductProposalController extends Controller
     public function management(Request $request, string $section): View
     {
         abort_unless(in_array($section, ['dashboard', 'all', 'review', 'accepted', 'rejected', 'budgets', 'periods', 'archive'], true), 404);
-        $filters = $request->validate([
-            'search' => ['nullable', 'string', 'max:255'], 'status' => ['nullable', Rule::in(array_keys(PublicProductProposal::STATUSES))],
-            'month' => ['nullable', 'date_format:Y-m'], 'program' => ['nullable', 'string', 'max:255'],
-            'from' => ['nullable', 'date'], 'to' => ['nullable', 'date', 'after_or_equal:from'],
-            'sort' => ['nullable', Rule::in(['created_at', 'product_name', 'team_leader', 'status'])],
-            'direction' => ['nullable', Rule::in(['asc', 'desc'])], 'year' => ['nullable', 'integer', 'between:2000,2100'],
-        ]);
+        $filterRules = [
+            'year' => ['nullable', 'integer', 'between:2000,2100'],
+        ];
+        if ($section === 'all') {
+            $filterRules += [
+                'search' => ['nullable', 'string', 'max:255'],
+                'status' => ['nullable', 'in:'.implode(',', array_keys(PublicProductProposal::STATUSES))],
+                'date' => ['nullable', 'date_format:Y-m-d'],
+                'sort' => ['nullable', 'in:latest,oldest,product_asc,product_desc,budget_desc,budget_asc'],
+            ];
+        }
+        $filters = $request->validate($filterRules);
+
         $baseQuery = PublicProductProposal::query()
             ->with('period')
             ->withSum('items as requested_total', 'requested_amount')
@@ -136,20 +141,39 @@ class PublicProductProposalController extends Controller
             ->when($section === 'review', fn (Builder $query) => $query->whereIn('status', ['pending', 'under_review', 'revision_requested']))
             ->when($section === 'accepted', fn (Builder $query) => $query->where('status', 'accepted'))
             ->when($section === 'rejected', fn (Builder $query) => $query->where('status', 'rejected'))
-            ->when($section === 'budgets', fn (Builder $query) => $query->whereHas('period', fn (Builder $period) => $period->where('month', 'like', sprintf('%04d-%%', $filters['year'] ?? now()->year))))
-            ->when(filled($filters['status'] ?? null), fn (Builder $query) => $query->where('status', $filters['status']))
-            ->when(filled($filters['month'] ?? null), fn (Builder $query) => $query->whereHas('period', fn (Builder $period) => $period->where('month', $filters['month'])))
-            ->when(filled($filters['program'] ?? null), fn (Builder $query) => $query->where('study_program', $filters['program']))
-            ->when(filled($filters['from'] ?? null), fn (Builder $query) => $query->whereDate('created_at', '>=', $filters['from']))
-            ->when(filled($filters['to'] ?? null), fn (Builder $query) => $query->whereDate('created_at', '<=', $filters['to']))
-            ->when(filled($filters['search'] ?? null), function (Builder $query) use ($filters): void {
-                $term = '%'.trim($filters['search']).'%';
-                $query->where(fn (Builder $search) => $search->where('number', 'like', $term)->orWhere('product_name', 'like', $term)->orWhere('team_leader', 'like', $term)->orWhere('email', 'like', $term)->orWhere('study_program', 'like', $term)->orWhereHas('period', fn (Builder $period) => $period->where('month', 'like', $term)));
-            });
-        $proposals = (clone $baseQuery)->orderBy($filters['sort'] ?? 'created_at', $filters['direction'] ?? 'desc')->orderByDesc('id')->paginate(15)->withQueryString();
+            ->when($section === 'budgets', fn (Builder $query) => $query->whereHas('period', fn (Builder $period) => $period->where('month', 'like', sprintf('%04d-%%', $filters['year'] ?? now()->year))));
+
+        $totalProposals = (clone $baseQuery)->count();
+        if ($section === 'all') {
+            $baseQuery
+                ->when(filled($filters['search'] ?? null), function (Builder $query) use ($filters): void {
+                    $searchTerm = '%'.$filters['search'].'%';
+                    $query->where(function (Builder $searchQuery) use ($searchTerm): void {
+                        $searchQuery
+                            ->where('number', 'like', $searchTerm)
+                            ->orWhere('product_name', 'like', $searchTerm)
+                            ->orWhere('team_leader', 'like', $searchTerm)
+                            ->orWhere('name', 'like', $searchTerm)
+                            ->orWhere('email', 'like', $searchTerm);
+                    });
+                })
+                ->when(filled($filters['status'] ?? null), fn (Builder $query) => $query->where('status', $filters['status']))
+                ->when(filled($filters['date'] ?? null), fn (Builder $query) => $query->whereDate('created_at', $filters['date']));
+        }
+
+        $sort = $section === 'all' ? ($filters['sort'] ?? 'latest') : 'latest';
+        $proposals = (clone $baseQuery)
+            ->when($sort === 'oldest', fn (Builder $query) => $query->orderBy('created_at')->orderBy('id'))
+            ->when($sort === 'product_asc', fn (Builder $query) => $query->orderBy('product_name')->orderByDesc('id'))
+            ->when($sort === 'product_desc', fn (Builder $query) => $query->orderByDesc('product_name')->orderByDesc('id'))
+            ->when($sort === 'budget_desc', fn (Builder $query) => $query->orderByDesc('requested_total')->orderByDesc('id'))
+            ->when($sort === 'budget_asc', fn (Builder $query) => $query->orderBy('requested_total')->orderByDesc('id'))
+            ->when($sort === 'latest', fn (Builder $query) => $query->orderByDesc('created_at')->orderByDesc('id'))
+            ->paginate(15)
+            ->appends($filters);
         $year = (int) ($filters['year'] ?? now()->year);
         $currentPeriod = PublicProposalPeriod::query()->withCount('proposals')->where('month', now()->format('Y-m'))->first();
-        $selectedPeriod = PublicProposalPeriod::query()->withCount('proposals')->where('month', $filters['month'] ?? now()->format('Y-m'))->first();
+        $selectedPeriod = PublicProposalPeriod::query()->withCount('proposals')->where('month', now()->format('Y-m'))->first();
         $totalsQuery = PublicProductProposal::query()->whereHas('period', fn (Builder $period) => $period->where('month', 'like', sprintf('%04d-%%', $year)));
         $summary = [
             'total' => PublicProductProposal::query()->count(),
@@ -162,8 +186,7 @@ class PublicProductProposalController extends Controller
             'requested_budget' => (float) (clone $totalsQuery)->withSum('items as amount', 'requested_amount')->get()->sum('amount'),
             'approved_budget' => (float) (clone $totalsQuery)->where('status', 'accepted')->sum('approved_budget'),
         ];
-        $periods = PublicProposalPeriod::query()->withCount('proposals')->where('month', 'like', sprintf('%04d-%%', $year))->orderByDesc('month')->paginate(15, ['*'], 'period_page')->withQueryString();
-        $programs = PublicProductProposal::query()->whereNotNull('study_program')->distinct()->orderBy('study_program')->pluck('study_program');
+        $periods = PublicProposalPeriod::query()->withCount('proposals')->where('month', 'like', sprintf('%04d-%%', $year))->orderByDesc('month')->paginate(15, ['*'], 'period_page')->appends($filters);
         $monthly = collect(range(1, 12))->map(function (int $month) use ($year): array {
             $period = sprintf('%04d-%02d', $year, $month);
             $counts = PublicProductProposal::query()->whereHas('period', fn (Builder $q) => $q->where('month', $period))->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status');
@@ -171,7 +194,7 @@ class PublicProductProposalController extends Controller
             return ['month' => $period, 'name' => Carbon::createFromDate($year, $month, 1)->locale('id')->monthName, 'total' => (int) $counts->sum(), 'statuses' => $counts];
         });
 
-        return view('admin.proposals.management', compact('section', 'filters', 'proposals', 'summary', 'periods', 'currentPeriod', 'selectedPeriod', 'programs', 'monthly', 'year'));
+        return view('admin.proposals.management', compact('section', 'proposals', 'summary', 'periods', 'currentPeriod', 'selectedPeriod', 'monthly', 'year', 'filters', 'totalProposals'));
     }
 
     public function startReview(Request $request, PublicProductProposal $proposal): RedirectResponse

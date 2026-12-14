@@ -729,6 +729,14 @@ body{min-height:100vh;background:var(--bg);font-family:Inter,"Segoe UI",Arial,sa
 .menu a:hover .icon{transform:none;background:rgba(255,255,255,.15);color:#fff}
 .menu a[aria-current="page"],.menu a[aria-current="page"]:hover{border-color:rgba(255,255,255,.14);background:linear-gradient(100deg,rgba(255,255,255,.16),rgba(255,255,255,.08));box-shadow:inset 3px 0 0 var(--yellow);color:#fff}
 .menu a[aria-current="page"] .icon{background:transparent;color:var(--yellow);animation:none}
+.sidebar .menu{gap:5px}
+.sidebar .menu a{gap:11px;padding:6px 10px;font-size:13px;line-height:1.35;letter-spacing:-.01em}
+.sidebar .menu a>.icon{flex:0 0 34px}
+.sidebar .menu .menu-text{display:block;flex:1;min-width:0;line-height:1.4;letter-spacing:0}
+.sidebar .menu-label{line-height:1.4;letter-spacing:.15em}
+.sidebar .sidebar-user{gap:10px}
+.sidebar .sidebar-user-copy strong{line-height:1.35;letter-spacing:-.01em}
+.sidebar .sidebar-user-copy span{line-height:1.4;letter-spacing:0}
 .sidebar[data-compact="true"] .menu a,.sidebar[data-compact="true"] .menu-theme{padding:8px 0}
 .sidebar[data-compact="true"] .menu a[aria-current="page"]{box-shadow:inset 0 -3px 0 var(--yellow)}
 .sidebar[data-compact="true"] .menu a::after,.sidebar[data-compact="true"] .menu-theme::after{background:#0b2741;border-left-color:var(--yellow);box-shadow:0 7px 18px rgba(0,0,0,.18)}

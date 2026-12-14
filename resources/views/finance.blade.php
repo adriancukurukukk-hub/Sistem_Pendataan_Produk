@@ -46,25 +46,22 @@
     <div>
       <span class="finance-eyebrow">{{ auth()->user()->isAdministrator() ? 'PERENCANAAN ANGGARAN' : 'PENGAJUAN ANGGARAN' }}</span>
       <h1>{{ auth()->user()->isAdministrator() ? 'Rencana Keuangan' : 'Pengajuan Keuangan' }}</h1>
-      <p>{{ auth()->user()->isAdministrator() ? 'Tinjau pengajuan bulanan, catat persetujuan, dan pantau rekap anggaran.' : 'Ajukan kebutuhan pembelian dan pantau progres persetujuan setiap periode.' }}</p>
+      <p>{{ auth()->user()->isAdministrator() ? 'Pantau saldo kas, anggaran tahunan, pemasukan, dan pengeluaran dalam satu tempat.' : 'Ajukan kebutuhan pembelian dan pantau progres persetujuan setiap periode.' }}</p>
     </div>
-    <label class="finance-period-picker" for="financeMonth">
-      <span>Periode pengajuan</span>
-      <input id="financeMonth" type="month" value="{{ now()->format('Y-m') }}" required>
-    </label>
+    @if(auth()->user()->isAdministrator())
+      <label class="finance-period-picker" for="fwYear">
+        <span>Tahun laporan</span>
+        <input id="fwYear" type="number" min="2000" max="2100" value="{{ now()->year }}">
+      </label>
+    @else
+      <label class="finance-period-picker" for="financeMonth">
+        <span>Periode pengajuan</span>
+        <input id="financeMonth" type="month" value="{{ now()->format('Y-m') }}" required>
+      </label>
+    @endif
   </section>
 
   @if(auth()->user()->isAdministrator())
-  @unless(auth()->user()->isAdministrator())
-  <section class="finance-report-card">
-    <div class="finance-report-heading">
-      <div><span class="finance-summary-label">LAPORAN TAHUNAN</span><h2>Rekapitulasi anggaran</h2></div>
-      <label class="finance-year-picker" for="financeReportYear"><span>Tahun</span><input id="financeReportYear" type="number" min="2000" max="2100" value="{{ now()->year }}"></label>
-    </div>
-    <div class="finance-report-total"><span>Total tahun terpilih</span><strong id="financeAnnualTotal">Rp0</strong></div>
-    <div class="finance-report-table-wrap"><table class="finance-report-table"><thead><tr><th>Periode</th><th>Jumlah pengajuan</th><th>Total anggaran</th></tr></thead><tbody id="financeAnnualRows"><tr><td colspan="3">Memuat laporan...</td></tr></tbody></table></div>
-  </section>
-  @endunless
   @include('finance-admin-ledger')
   @endif
 
