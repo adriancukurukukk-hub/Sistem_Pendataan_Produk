@@ -17,7 +17,7 @@ class PublicProductProposal extends Model
     ];
 
     protected $fillable = [
-        'number', 'name', 'email', 'team_leader', 'team_members', 'study_program', 'semester', 'product_name',
+        'number', 'name', 'email', 'team_leader', 'team_members', 'affiliation', 'study_program', 'semester', 'product_name',
         'description', 'link', 'image_path', 'attachment_path', 'attachment_name', 'status',
         'review_notes', 'approved_budget', 'reviewed_by', 'reviewed_at',
         'phone', 'public_proposal_period_id', 'slot', 'approved_unit', 'approved_unit_by',
@@ -25,7 +25,7 @@ class PublicProductProposal extends Model
         'approved_finance_at', 'approved_finance_note', 'approved_foundation', 'approved_foundation_by',
         'approved_foundation_at', 'approved_foundation_note', 'disbursement_status',
         'disbursed_amount', 'disbursed_at', 'result_attachment_path', 'result_attachment_name',
-        'email_status', 'email_sent_at', 'email_error', 'archived_at', 'archive_note',
+        'email_status', 'email_sent_at', 'email_error', 'archived_at', 'archive_note', 'registered_product_id',
     ];
 
     protected function casts(): array
@@ -50,6 +50,11 @@ class PublicProductProposal extends Model
     public function period(): BelongsTo
     {
         return $this->belongsTo(PublicProposalPeriod::class, 'public_proposal_period_id');
+    }
+
+    public function registeredProduct(): BelongsTo
+    {
+        return $this->belongsTo(Product::class, 'registered_product_id');
     }
 
     public function items(): HasMany

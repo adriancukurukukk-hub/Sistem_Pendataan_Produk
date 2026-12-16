@@ -4,6 +4,9 @@
 use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AdminUserController;
+use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\FinanceAdminController;
+use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductActivityController;
 use App\Http\Controllers\ProductSubmissionController;
 use App\Http\Controllers\PublicProductProposalController;
@@ -12,7 +15,23 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function (): View {
-    return view('public.landing');
+    $showcaseProducts = Product::query()
+        ->whereIn('development_status', ['Prototipe', 'Selesai'])
+        ->orderByRaw('LOWER(name) ASC')
+        ->orderBy('id')
+        ->get([
+            'id',
+            'name',
+            'technology_category',
+            'description',
+            'main_function',
+            'image_path',
+            'image_position_x',
+            'image_position_y',
+            'image_zoom',
+        ]);
+
+    return view('public.landing', compact('showcaseProducts'));
 })->name('public.home');
 
 Route::redirect('/login', '/admin/login')->name('login');
@@ -44,8 +63,10 @@ Route::middleware(['auth', 'active', 'can:admin'])->prefix('admin')->name('admin
     Route::get('/pengajuan-produk/arsip', [PublicProductProposalController::class, 'management'])->defaults('section', 'archive')->name('proposals.archive');
     Route::put('/pengajuan-produk/periode', [PublicProductProposalController::class, 'savePeriod'])->name('proposals.periods.save');
     Route::get('/pengajuan-produk', [PublicProductProposalController::class, 'index'])->name('proposals.index');
+    Route::get('/pengajuan-produk/notifikasi', [PublicProductProposalController::class, 'pendingCount'])->name('proposals.pending-count');
     Route::patch('/pengajuan-produk/{proposal}/mulai-pemeriksaan', [PublicProductProposalController::class, 'startReview'])->whereNumber('proposal')->name('proposals.review.start');
     Route::patch('/pengajuan-produk/{proposal}/arsip', [PublicProductProposalController::class, 'archive'])->whereNumber('proposal')->name('proposals.archive.store');
+    Route::patch('/pengajuan-produk/{proposal}/pendaftaran', [PublicProductProposalController::class, 'updateRegistration'])->whereNumber('proposal')->name('proposals.registration.update');
     Route::get('/pengajuan-produk/{proposal}', [PublicProductProposalController::class, 'show'])->whereNumber('proposal')->name('proposals.show');
     Route::patch('/pengajuan-produk/{proposal}/detail', [PublicProductProposalController::class, 'updateDetails'])->whereNumber('proposal')->name('proposals.details.update');
     Route::patch('/pengajuan-produk/{proposal}', [PublicProductProposalController::class, 'update'])->whereNumber('proposal')->name('proposals.update');
@@ -95,30 +116,30 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     });
 
     Route::middleware('can:admin')->group(function (): void {
-        Route::view('/rencana-keuangan', 'finance')
+        Route::get('/rencana-keuangan', [FinanceAdminController::class, 'page'])
             ->name('pages.finance');
-        Route::view('/admin/finance', 'finance')->name('admin.finance');
+        Route::get('/admin/finance', [FinanceAdminController::class, 'page'])->name('admin.finance');
     });
 
     Route::view('/pengajuan-keuangan', 'finance')
         ->name('pages.finance.submissions');
 
     Route::middleware('can:admin')->group(function (): void {
-        Route::view('/produk', 'products')
+        Route::get('/produk', [ProductController::class, 'page'])
             ->name('pages.products');
 
-        Route::view('/kategori', 'categories')
+        Route::get('/kategori', [CategoryController::class, 'page'])
             ->name('pages.categories');
 
-        Route::view('/identitas', 'identitasproduk')
+        Route::get('/identitas', [ProductController::class, 'identityPage'])
             ->name('pages.product.identity');
 
-        Route::view('/techstack', 'partials.techstack')
+        Route::get('/techstack', [ProductController::class, 'techstackPage'])
             ->name('pages.techstack');
-        Route::view('/Techstack', 'partials.techstack');
+        Route::get('/Techstack', [ProductController::class, 'techstackPage']);
 
-        Route::view('/legalitas', 'partials.legalitas')
+        Route::get('/legalitas', [ProductController::class, 'legalityPage'])
             ->name('pages.legalitas');
-        Route::view('/Legalitas', 'partials.legalitas');
+        Route::get('/Legalitas', [ProductController::class, 'legalityPage']);
     });
 });

@@ -8,9 +8,9 @@
 
 @section('content')
   <section class="card" id="produk">
-    <div class="content-header">
+    <div class="content-header products-header">
+      <h2 class="products-title">Daftar produk perangkat keras dan perangkat lunak</h2>
       <button class="btn btn-primary" id="openAdd" type="button"><x-icon name="plus" /> Tambah Produk</button>
-      <div><p>Daftar produk perangkat keras dan perangkat lunak.</p></div>
     </div>
     <div class="filters">
       <div class="search"><x-icon name="search" /><input type="search" id="searchInput" placeholder="Cari nama, deskripsi, atau afiliasi..." aria-label="Cari produk"></div>
@@ -30,7 +30,7 @@
     </div>
     <div class="table-wrapper" id="tableWrap">
       <table>
-        <thead><tr><th>No.</th><th>Gambar</th><th>Nama Produk</th><th>Kategori</th><th>Bentuk</th><th>Penanggung Jawab</th><th>Status</th><th>Tanggal</th><th class="right">Aksi</th></tr></thead>
+        <thead><tr><th>No.</th><th>Gambar</th><th><button type="button" class="table-sort-control" data-product-sort="name" aria-label="Urutkan nama produk">Nama Produk <span aria-hidden="true">↑↓</span></button></th><th>Kategori</th><th>Bentuk</th><th>Penanggung Jawab</th><th>Status</th><th><button type="button" class="table-sort-control" data-product-sort="created_at" aria-label="Urutkan tanggal produksi">Tanggal <span aria-hidden="true">↓</span></button></th><th class="right">Aksi</th></tr></thead>
         <tbody id="productTable"></tbody>
       </table>
       <div class="empty" id="emptyMessage" hidden></div>
@@ -38,6 +38,18 @@
     <div class="pager" id="pager"></div>
   </section>
 @endsection
+
+@push('styles')
+<style>
+.table-sort-control{display:inline-flex;align-items:center;gap:6px;padding:0;border:0;background:transparent;color:inherit;font:inherit;font-weight:inherit;white-space:nowrap;cursor:pointer}
+.table-sort-control span{color:var(--primary);font-size:13px;font-weight:800;line-height:1}
+.table-sort-control:focus-visible{outline:2px solid var(--primary);outline-offset:3px;border-radius:3px}
+.products-title{margin:0;font-size:18px;color:var(--ink,#193652)}
+.products-header{justify-content:space-between}
+.page-products .products-header{justify-content:space-between}
+@media(max-width:700px){.page-products .products-header{flex-direction:row;align-items:center;flex-wrap:wrap}.page-products .products-header .btn{align-self:auto;margin-left:auto}}
+</style>
+@endpush
 
 @section('dialogs')
 <dialog id="productDlg" class="wide" aria-labelledby="productDlgTitle">
@@ -96,12 +108,13 @@
 @endsection
 
 @push('scripts')
+<script>window.__initialProductPage = @json($initialProductPage); window.__initialCategoryNames = @json($initialCategoryNames);</script>
 @verbatim
 <script>
 const FIELDS=['name','technology_category','product_form','main_function','development_status','person_in_charge','lead_engineer','affiliation','start_date','end_date','haki_status','haki_type','haki_number','funding_source','asset_ownership','how_it_works','description'];
 const STATUS_CLASS={'Selesai':'completed','Uji Coba':'testing','Revisi':'testing','Tidak Aktif':'inactive'};
-const state={page:1,perPage:10,search:'',category:'',type:'',status:''};
-let rows=[],seq=0,flashId=null,editingId=null;
+const state={page:1,perPage:10,search:'',category:'',type:'',status:'',sort:'created_at',direction:'desc'};
+let rows=[],seq=0,flashId=null,editingId=null,loadController=null;
 let currentProductImage=null,imagePreviewUrl=null,editedImageFile=null;
 const cropCanvas=$('imageCropCanvas'),cropContext=cropCanvas.getContext('2d');
 const imageEditorDlg=$('imageEditorDlg');
@@ -262,12 +275,26 @@ function saveImageCrop(){
 }
 
 function query(){
-  const q=new URLSearchParams({page:state.page,per_page:state.perPage});
+  const q=new URLSearchParams({page:state.page,per_page:state.perPage,sort:state.sort,direction:state.direction});
   if(state.search)q.set('search',state.search);
   if(state.category)q.set('technology_category',state.category);
   if(state.type)q.set('product_type',state.type);
   if(state.status==='dev')q.set('in_development','1');else if(state.status)q.set('development_status',state.status);
   return q.toString();
+}
+
+function updateSortIndicators(){
+  document.querySelectorAll('[data-product-sort]').forEach(button=>{
+    const active=button.dataset.productSort===state.sort;
+    button.querySelector('span').textContent=active?(state.direction==='asc'?'↑':'↓'):'↑↓';
+    button.setAttribute('aria-label',`Urutkan ${button.dataset.productSort==='name'?'nama produk':'tanggal produksi'}${active?`, ${state.direction==='asc'?'menaik':'menurun'}`:''}`);
+    button.setAttribute('aria-pressed',active?'true':'false');
+  });
+}
+
+function sortProductsBy(field){
+  state.direction=state.sort===field?(state.direction==='asc'?'desc':'asc'):(field==='name'?'asc':'desc');
+  state.sort=field;state.page=1;updateSortIndicators();load();
 }
 
 function renderRows(meta){
@@ -278,9 +305,11 @@ function renderRows(meta){
 function showEmpty(html){$('emptyMessage').innerHTML=html;$('emptyMessage').hidden=!html}
 
 async function load(){
-  const mine=++seq;$('tableWrap').classList.add('loading');
+  const mine=++seq;
+  loadController?.abort();
+  loadController=new AbortController();
   try{
-    const res=await api('/products?'+query());
+    const res=await api('/admin/products?'+query(),{signal:loadController.signal});
     if(mine!==seq)return;
     if(!res.data.length&&res.meta.current_page>1){state.page=res.meta.last_page||1;return load()}
     rows=res.data;renderRows(res.meta);
@@ -289,6 +318,7 @@ async function load(){
     renderPager($('pager'),res.meta,p=>{state.page=p;load()});
   }catch(err){
     if(mine!==seq)return;
+    if(err.name==='AbortError')return;
     rows=[];$('productTable').innerHTML='';$('pager').innerHTML='';
     showEmpty(icon('alert')+'Data produk tidak dapat dimuat.');toast(err.message,'error');
   }finally{if(mine===seq)$('tableWrap').classList.remove('loading')}
@@ -493,11 +523,11 @@ $('productTable').addEventListener('click',async e=>{
 
 $('searchInput').addEventListener('input',debounce(e=>{state.search=e.target.value.trim();state.page=1;load()}));
 [['categoryFilter','category'],['typeFilter','type'],['statusFilter','status']].forEach(([id,key])=>$(id).addEventListener('change',e=>{state[key]=e.target.value;state.page=1;load()}));
+document.querySelectorAll('[data-product-sort]').forEach(button=>button.addEventListener('click',()=>sortProductsBy(button.dataset.productSort)));
+updateSortIndicators();
 
 (async function init(){
-  try{const res=await api('/categories?per_page=100');setCategoryOptions(res.data.map(c=>c.name))}
-  catch(err){setCategoryOptions([]);toast(err.message,'error')}
-
+  setCategoryOptions(window.__initialCategoryNames||[]);
   const url=new URLSearchParams(location.search);
   state.search=url.get('search')||'';
   state.category=url.get('technology_category')||'';
@@ -508,10 +538,17 @@ $('searchInput').addEventListener('input',debounce(e=>{state.search=e.target.val
   $('categoryFilter').value=state.category;$('statusFilter').value=state.status;
   if(state.status&&$('statusFilter').value!==state.status)state.status='';
 
-  await load();
+  const initial=window.__initialProductPage;
+  if(initial){
+    state.page=initial.meta?.current_page||1;state.perPage=initial.meta?.per_page||10;
+    rows=initial.data||[];renderRows(initial.meta);
+    const filtered=state.search||state.category||state.type||state.status;
+    showEmpty(rows.length?'':icon('inbox')+(filtered?'Produk tidak ditemukan. Ubah kata kunci atau filter.':'Belum ada produk. Klik "Tambah Produk" untuk memulai.'));
+    renderPager($('pager'),initial.meta,page=>{state.page=page;load()});
+  }else{load()}
   if(url.get('edit')){
     try{
-      const response=await api('/products/'+encodeURIComponent(url.get('edit')));
+      const response=await api('/admin/products/'+encodeURIComponent(url.get('edit')));
       openForm(response.data);
       url.delete('edit');
       const remaining=url.toString();

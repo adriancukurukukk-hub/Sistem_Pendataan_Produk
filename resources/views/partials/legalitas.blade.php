@@ -16,12 +16,12 @@
     <div class="filters">
       <div class="search">
         <x-icon name="search" />
-        <input type="search" id="searchInput" placeholder="Cari nama produk..." aria-label="Cari nama produk">
+        <input type="search" id="searchInput" value="{{ $initialFilters['search'] ?? '' }}" placeholder="Cari nama produk..." aria-label="Cari nama produk">
       </div>
       <select id="statusFilter" aria-label="Filter status HAKI">
         <option value="">Semua Status HAKI</option>
         @foreach (Product::HAKI_STATUSES as $status)
-          <option value="{{ $status }}">{{ $status }}</option>
+          <option value="{{ $status }}" @selected(($initialFilters['status'] ?? '') === $status)>{{ $status }}</option>
         @endforeach
       </select>
     </div>
@@ -84,6 +84,7 @@
 @endsection
 
 @push('scripts')
+<script>window.__initialLegalityPage = @json($initialProductPage); window.__initialLegalityFilters = @json($initialFilters);</script>
 @verbatim
 <script>
 const state={page:1,perPage:10,search:'',status:''};
@@ -115,14 +116,13 @@ function showEmpty(html){
 
 async function load(){
   const mine=++seq;
-  $('tableWrap').classList.add('loading');
 
   try{
     const query=new URLSearchParams({page:state.page,per_page:state.perPage});
     if(state.search)query.set('search',state.search);
     if(state.status)query.set('haki_status',state.status);
 
-    const response=await api('/products?'+query);
+    const response=await api('/admin/products?'+query);
     if(mine!==seq)return;
 
     if(!response.data.length&&response.meta.current_page>1){
@@ -141,8 +141,6 @@ async function load(){
     $('pager').innerHTML='';
     showEmpty(icon('alert')+'Data legalitas tidak dapat dimuat.');
     toast(error.message,'error');
-  }finally{
-    if(mine===seq)$('tableWrap').classList.remove('loading');
   }
 }
 
@@ -204,7 +202,17 @@ $('statusFilter').addEventListener('change',event=>{
   load();
 });
 
-load();
+const initial=window.__initialLegalityPage;
+if(initial){
+  state.page=initial.meta?.current_page||1;
+  state.perPage=initial.meta?.per_page||10;
+  state.search=String(window.__initialLegalityFilters?.search||'');
+  state.status=String(window.__initialLegalityFilters?.status||'');
+  rows=initial.data||[];
+  renderRows();
+  showEmpty(rows.length?'':icon('inbox')+(state.search||state.status?'Produk tidak ditemukan untuk filter ini.':'Belum ada data produk.'));
+  renderPager($('pager'),initial.meta,page=>{state.page=page;load()});
+}else{load()}
 </script>
 @endverbatim
 @endpush

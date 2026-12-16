@@ -166,7 +166,6 @@
   .feature-points{padding-top:11px}
   .feature-points span{border:1px solid #e5eaf0;border-radius:999px;background:#f0f3f2;font-size:9px}
   .products-section{position:relative;isolation:isolate;overflow:hidden;background:#f2f4ef}
-  .products-section::before{content:"UCIC / LAB";position:absolute;z-index:-1;top:105px;right:-28px;color:#132f4e08;font:700 clamp(100px,20vw,280px)/.8 "Sora",sans-serif;letter-spacing:-.09em;white-space:nowrap;pointer-events:none}
   .section-title{align-items:end;margin-bottom:36px}
   .section-title h2{font-size:clamp(36px,5vw,62px);letter-spacing:-.07em;line-height:1.02}
   .section-title h2 span{color:#2067a4}
@@ -323,6 +322,8 @@
   .showcase-card h3{font-family:"Sora","Manrope",sans-serif;font-size:clamp(20px,1.45vw,25px);letter-spacing:-.055em}
   .showcase-photo{position:relative;overflow:hidden;box-shadow:0 12px 24px #18354e12}
   .showcase-photo img{transition:transform .7s cubic-bezier(.16,1,.3,1),filter .7s ease}
+  .showcase-photo-placeholder{display:grid;width:100%;height:100%;place-items:center;background:radial-gradient(circle at 50% 38%,#ffffffb8,transparent 25%),linear-gradient(145deg,#dceaf1,#edf2ec 58%,#f9e9bb);color:#1b5687;font:800 clamp(32px,5vw,58px)/1 "Sora","Manrope",sans-serif;letter-spacing:-.08em}
+  .showcase-empty{grid-column:1/-1;padding:35px;border:1px dashed #b7cad9;border-radius:16px;background:#ffffffa6;color:#526b87;text-align:center}
   .showcase-card:hover .showcase-photo img{transform:scale(1.035);filter:saturate(1.04)}
   .showcase-card p{min-height:104px;margin:17px 2px;color:#304a64;font-size:14px;line-height:1.9;letter-spacing:.005em}
   .showcase-tags{padding-top:13px}

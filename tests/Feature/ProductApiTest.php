@@ -143,6 +143,43 @@ class ProductApiTest extends TestCase
         $this->get('/api/products?per_page=101')->assertUnprocessable()->assertJsonValidationErrors('per_page');
     }
 
+    public function test_public_product_api_hides_internal_fields_and_haki_documents(): void
+    {
+        $created = $this->post('/api/products', $this->identity([
+            'person_in_charge' => 'Nama Internal',
+            'lead_engineer' => 'Teknisi Internal',
+            'haki_status' => 'Terdaftar',
+            'haki_type' => 'Hak Cipta',
+            'haki_number' => 'EC2026001',
+            'funding_source' => 'AI Center',
+            'asset_ownership' => 'Pribadi',
+            'haki_file' => $this->pdf('bukti.pdf'),
+        ]))->assertCreated();
+        $id = $created->json('data.id');
+
+        $this->getJson("/api/admin/products/{$id}")
+            ->assertOk()
+            ->assertJsonPath('data.person_in_charge', 'Nama Internal')
+            ->assertJsonPath('data.haki_number', 'EC2026001')
+            ->assertJsonPath(
+                'data.documents.haki.download_url',
+                route('admin.products.documents.show', ['product' => $id, 'kind' => 'haki'], absolute: false),
+            );
+
+        $this->actingAs(User::factory()->create(['role' => 'user']))
+            ->getJson("/api/products/{$id}")
+            ->assertOk()
+            ->assertJsonMissingPath('data.person_in_charge')
+            ->assertJsonMissingPath('data.lead_engineer')
+            ->assertJsonMissingPath('data.haki_number')
+            ->assertJsonMissingPath('data.funding_source')
+            ->assertJsonMissingPath('data.asset_ownership')
+            ->assertJsonMissingPath('data.documents.haki');
+
+        $this->getJson("/api/products/{$id}/documents/haki")->assertStatus(405);
+        $this->get("/api/admin/products/{$id}/documents/haki")->assertForbidden();
+    }
+
     public function test_documents_can_be_uploaded_downloaded_replaced_and_deleted(): void
     {
         $disk = Storage::fake('local');
@@ -160,7 +197,8 @@ class ProductApiTest extends TestCase
         $this->assertCount(2, $files);
         $this->get("{$url}/manual-book")->assertOk()->assertDownload('manual.txt')
             ->assertHeader('Content-Type', 'application/octet-stream');
-        $this->get("{$url}/haki")->assertOk()->assertDownload('bukti.docx')
+        $hakiUrl = route('admin.products.documents.show', ['product' => $id, 'kind' => 'haki'], absolute: false);
+        $this->get($hakiUrl)->assertOk()->assertDownload('bukti.docx')
             ->assertHeader('Content-Type', 'application/octet-stream');
 
         $this->post("{$url}/manual-book", ['file' => UploadedFile::fake()->createWithContent('manual-baru.txt', 'manual content')])

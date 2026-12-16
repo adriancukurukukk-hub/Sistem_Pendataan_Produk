@@ -425,7 +425,7 @@ html[data-theme="dark"] .page-dashboard .dashboard-product-open { background: rg
     <div class="hero-actions">
       <a class="btn btn-yellow" href="{{ route('pages.products', ['add' => 1]) }}"><x-icon name="plus" /> Tambah produk</a>
       <a class="btn btn-ghost" href="{{ route('pages.products') }}">Lihat data produk <x-icon name="arrow-right" /></a>
-      <a class="btn btn-ghost" href="{{ route('pages.product-submissions') }}">Kelola pengajuan <x-icon name="arrow-right" /></a>
+      <a class="btn btn-ghost" href="{{ route('admin.proposals.index') }}">Kelola pengajuan <x-icon name="arrow-right" /></a>
     </div>
     @endif
     @endauth
@@ -491,16 +491,16 @@ html[data-theme="dark"] .page-dashboard .dashboard-product-open { background: rg
 
   <section class="card dashboard-products" id="dashboardProductsSection" aria-labelledby="dashboardProductTitle">
     <div class="content-header">
-      <div><h3 id="dashboardProductTitle">Semua Produk</h3><p id="dashboardProductSummary">Memuat daftar produk...</p></div>
+      <div><h3 id="dashboardProductTitle">Semua Produk</h3><p id="dashboardProductSummary">Seluruh produk yang tersedia. Menampilkan {{ count($initialDashboardProducts) }} produk.</p></div>
       @auth
       @if(auth()->user()->isAdministrator())
       <a class="btn btn-light" href="{{ route('pages.products') }}">Kelola data produk <x-icon name="arrow-right" /></a>
       @endif
       @endauth
     </div>
-    <div class="dashboard-products-wrap loading" id="dashboardProductsWrap">
+    <div class="dashboard-products-wrap" id="dashboardProductsWrap">
       <div class="dashboard-product-grid" id="dashboardProductGrid"></div>
-      <div class="empty" id="dashboardProductEmpty">Memuat produk...</div>
+      <div class="empty" id="dashboardProductEmpty" hidden>Belum ada produk.</div>
     </div>
   </section>
 
@@ -540,6 +540,7 @@ html[data-theme="dark"] .page-dashboard .dashboard-product-open { background: rg
 @endsection
 
 @push('scripts')
+<script>window.__initialDashboard = @json($initialDashboard); window.__initialDashboardProducts = @json($initialDashboardProducts);</script>
 @verbatim
 <script>
 const COLORS={'Konsep':'#b7cdee','Prototipe':'#8fb3e3','Uji Coba':'#f1c740','Revisi':'#f7dd8b','Belum Selesai':'#5b8dd0','Selesai':'#1853a3','Tidak Aktif':'#cbd5e1'};
@@ -556,8 +557,8 @@ const PRODUCT_CATEGORY_FILTERS={
 };
 const PRODUCT_STATUS_CLASS={'Selesai':'completed','Uji Coba':'testing','Revisi':'testing','Tidak Aktif':'inactive'};
 const shown={};
-let productRequest=0;
 let dashboardProducts=[];
+const allDashboardProducts=Array.isArray(window.__initialDashboardProducts)?window.__initialDashboardProducts:[];
 
 function getProductFilterDefinition(filter){
   if(filter.startsWith('category:')){
@@ -675,7 +676,7 @@ function renderProductDetail(product){
     <section class="product-detail-section"><h4>Komponen perangkat keras</h4>${componentItems.length?`<ul class="product-detail-components">${componentItems.map(item=>`<li><b>${esc(item.name)}</b><span>${esc(item.description)}</span></li>`).join('')}</ul>`:'<p class="product-detail-muted">Belum ada komponen.</p>'}</section>
     <section class="product-detail-section"><h4>Tim produk</h4>${detailList(members.map(member=>member.name))}</section>
     <section class="product-detail-section"><h4>Tautan</h4>${links.length?`<ul>${links.map(link=>`<li><a href="${esc(link.url)}" target="_blank" rel="noopener noreferrer">${esc(link.label)} <span>${esc(link.url)}</span></a></li>`).join('')}</ul>`:'<p class="product-detail-muted">Belum ada tautan.</p>'}</section>
-    <section class="product-detail-section"><h4>Dokumen</h4><p>Manual book: ${product.manual_book_available?'Tersedia':'Belum tersedia'}</p>${documentItems.length?`<ul>${documentItems.map(([kind,document])=>`<li><a href="${esc(document.download_url)}">${esc(kind==='manual-book'?'Manual book':'Bukti HAKI')} · ${esc(document.original_name)}</a></li>`).join('')}</ul>`:'<p class="product-detail-muted">Belum ada dokumen.</p>'}</section>`;
+    <section class="product-detail-section"><h4>Dokumen</h4><p>Manual book: ${product.manual_book_available?'Tersedia':'Belum tersedia'}</p>${documentItems.length?`<ul>${documentItems.map(([kind,document])=>{const isManualBook=kind==='manual-book';const documentUrl=isManualBook?(document.view_url||document.download_url):document.download_url;return `<li><a href="${esc(documentUrl)}"${isManualBook?' target="_blank" rel="noopener noreferrer"':''}>${esc(isManualBook?'Manual book':'Bukti HAKI')} · ${esc(document.original_name)}</a></li>`;}).join('')}</ul>`:'<p class="product-detail-muted">Belum ada dokumen.</p>'}</section>`;
   $('dashboardProductDialog').showModal();
 }
 
@@ -687,45 +688,18 @@ $('dashboardProductGrid').addEventListener('click',event=>{
   if(product)renderProductDetail(product);
 });
 
-async function loadDashboardProducts(filter){
-  const mine=++productRequest;
-  const definition=getProductFilterDefinition(filter);
+function loadDashboardProducts(filter){
   const categoryFilter=filter.startsWith('category:')?filter.slice('category:'.length):null;
-  const wrapper=$('dashboardProductsWrap');
-  wrapper.classList.add('loading');
-  $('dashboardProductTitle').textContent=definition.title;
-  $('dashboardProductSummary').textContent='Memuat daftar produk...';
-  $('dashboardProductGrid').innerHTML='';
-  $('dashboardProductGrid').hidden=true;
-  $('dashboardProductEmpty').hidden=false;
-  $('dashboardProductEmpty').textContent='Memuat produk...';
-
-  try{
-    const products=[];
-    let page=1,lastPage=1;
-    do{
-      const query=new URLSearchParams({page,per_page:100});
-      if(filter==='hardware'||filter==='software')query.set('product_type',filter);
-      if(filter==='in_development')query.set('in_development','1');
-      if(DEVELOPMENT_STATUSES.includes(filter))query.set('development_status',filter);
-      if(categoryFilter)query.set('technology_category',categoryFilter);
-      const response=await api('/products?'+query.toString());
-      if(mine!==productRequest)return;
-      products.push(...response.data);
-      lastPage=response.meta.last_page;
-      page++;
-    }while(page<=lastPage);
-
-    if(mine===productRequest)renderDashboardProducts(products,filter);
-  }catch(error){
-    if(mine!==productRequest)return;
-    $('dashboardProductSummary').textContent='Daftar produk tidak dapat dimuat.';
-    $('dashboardProductEmpty').innerHTML=icon('alert')+'Gagal memuat produk.';
-    $('dashboardProductEmpty').hidden=false;
-    toast(error.message,'error');
-  }finally{
-    if(mine===productRequest)wrapper.classList.remove('loading');
-  }
+  const developmentStatuses=['Konsep','Prototipe','Uji Coba','Revisi','Belum Selesai'];
+  const products=allDashboardProducts.filter(product=>{
+    if(filter==='hardware')return product.product_form==='Perangkat/Robot';
+    if(filter==='software')return product.product_form!=='Perangkat/Robot';
+    if(filter==='in_development')return developmentStatuses.includes(product.development_status);
+    if(categoryFilter)return product.technology_category===categoryFilter;
+    if(DEVELOPMENT_STATUSES.includes(filter))return product.development_status===filter;
+    return true;
+  });
+  renderDashboardProducts(products,filter);
 }
 
 function selectProductFilter(filter){
@@ -814,12 +788,8 @@ document.querySelectorAll('.category-filter-group').forEach(group=>{
   });
 });
 
+render(window.__initialDashboard||{total:0,hardware:0,software:0,in_development:0,by_status:{},recent:[]});
 loadDashboardProducts('all');
-
-api('/dashboard').then(res=>render(res.data)).catch(err=>{
-  toast(err.message,'error');
-  $('bars').innerHTML=`<div class="empty">${icon('alert')}Data dashboard tidak dapat dimuat.</div>`;
-});
 </script>
 @endverbatim
 @endpush

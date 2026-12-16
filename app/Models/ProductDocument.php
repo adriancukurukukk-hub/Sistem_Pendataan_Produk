@@ -16,13 +16,27 @@ class ProductDocument extends Model
 
     public function metadata(): array
     {
-        return [
+        $routeName = $this->kind === 'haki'
+            ? 'admin.products.documents.show'
+            : 'products.documents.show';
+
+        $metadata = [
             'original_name' => $this->original_name,
             'size' => $this->size,
-            'download_url' => route('products.documents.show', [
+            'download_url' => route($routeName, [
                 'product' => $this->product_id,
                 'kind' => $this->kind,
             ], absolute: false),
         ];
+
+        if ($this->kind === 'manual-book') {
+            $metadata['view_url'] = route('products.documents.show', [
+                'product' => $this->product_id,
+                'kind' => $this->kind,
+                'view' => 'inline',
+            ], absolute: false);
+        }
+
+        return $metadata;
     }
 }

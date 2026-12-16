@@ -3,7 +3,7 @@
 @php
   $nav = [
     'dashboard' => ['Dashboard Pengajuan', 'Ringkasan aktivitas dan anggaran pengajuan.'],
-    'all' => ['Semua Pengajuan', 'Cari dan kelola seluruh pengajuan produk yang masuk.'],
+    'all' => ['Semua Pengajuan', ''],
     'review' => ['Pemeriksaan Proposal', 'Periksa data dan catat keputusan pemeriksaan.'],
     'accepted' => ['Pengajuan Diterima', 'Daftar pengajuan yang sudah mendapatkan keputusan diterima.'],
     'rejected' => ['Pengajuan Ditolak', 'Daftar pengajuan yang ditolak beserta alasannya.'],
@@ -15,7 +15,7 @@
 @endphp
 
 @section('title', $heading)
-@section('heading', $section === 'dashboard' ? $heading : '')
+@section('heading', $section === 'dashboard' ? $heading : ($section === 'all' ? 'Pengajuan Produk' : ''))
 @section('page-class', 'page-admin-proposals')
 
 @section('content')
@@ -30,16 +30,50 @@
 .pm-filter-field{display:grid;gap:5px;min-width:0;color:#35536c;font-size:10px;font-weight:800}
 .pm-filter input,.pm-filter select{width:100%;min-width:0;min-height:39px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text);font:inherit;font-size:12px}
 .pm-filter-search input{padding-left:37px}
+.pm-filter-status{flex:0 0 190px}
+.pm-filter-status select{font-weight:700}
 .pm-filter input:focus,.pm-filter select:focus{outline:0;border-color:#2671a6;box-shadow:0 0 0 3px rgba(38,113,166,.12)}
 .pm-filter-span-2{grid-column:span 2}
 .pm-filter-reset{flex:none;min-height:39px;display:inline-flex;align-items:center;justify-content:center;padding:8px 16px}
-.pm-filter-result{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;color:#60758c;font-size:11px}
-.pm-filter-result strong{color:#244b70;font-size:12px}
+.pm-sort-link{display:inline-flex;align-items:center;gap:5px;color:inherit;text-decoration:none}
+.pm-sort-link:hover{color:#175b91}
+.pm-sort-link span{color:#175b91;font-size:13px;font-weight:900}
+.pm-filter input[type="hidden"]{display:none}
+.pm-table-all{min-width:1040px}
+.pm-row-unreviewed,.pm-row-reviewed{background:#fff}
+.pm-row-unreviewed td:first-child,.pm-row-reviewed td:first-child{border-left:0}
+.pm-status-cell{display:flex;align-items:center;justify-content:flex-start;gap:9px;min-width:110px;white-space:nowrap}
+.pm-row-actions{display:grid;justify-items:end;gap:5px;min-width:88px}
+.pm-status.under_review{background:#fff6df;color:#946309}
+.pm-registration-indicator{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;background:#dc3545;box-shadow:0 0 0 3px #dc35451a}
+.pm-registration-indicator.is-registered{background:#20a464;box-shadow:0 0 0 3px #20a4641a}
+.pm-inline-registration{flex-basis:100%;text-align:right}
+.pm-register-link{padding:0;border:0;background:transparent;color:#175b91;font:inherit;font-size:10px;font-weight:750;text-decoration:underline;cursor:pointer}
+.pm-status-placeholder{color:#71839a;font-weight:700}
+.pm-detail-link{flex:none;padding:5px 8px;border:1px solid #cfe0f1;border-radius:8px;background:#f5f9fd;font-size:10px;font-weight:800;text-decoration:none}
+.pm-detail-link.unreviewed{color:#26384a}
+.pm-detail-link.reviewed{color:#187746}
+.pm-detail-link:hover{background:#e8f5ed}
 @media(max-width:980px){.pm-filter{grid-template-columns:repeat(2,minmax(0,1fr))}.pm-filter-span-2{grid-column:span 1}}
-@media(max-width:560px){.pm-filter{grid-template-columns:1fr;padding:11px}.pm-filter-span-2{grid-column:1}.pm-filter-topbar{gap:7px}.pm-filter-reset{padding-inline:12px}}
+@media(max-width:560px){.pm-filter{grid-template-columns:1fr;padding:11px}.pm-filter-span-2{grid-column:1}.pm-filter-topbar{gap:7px;flex-wrap:wrap}.pm-filter-search,.pm-filter-status{flex:1 1 100%}.pm-filter-reset{margin-left:auto;padding-inline:12px}}
+.pm-registration-list{display:grid;gap:10px;margin-bottom:15px;padding:14px;border:1px solid var(--border);border-radius:12px;background:#f7f9fc}
+.pm-registration-list h3{margin:0;color:#173e61;font-size:14px}
+.pm-registration-list>p{margin:-5px 0 2px;color:var(--muted);font-size:11px;line-height:1.5}
+.pm-registration-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;padding:11px 12px;border:1px solid var(--border);border-radius:10px;background:#fff}
+.pm-registration-row strong,.pm-registration-row small{display:block}
+.pm-registration-row small{margin-top:4px;color:var(--muted);font-size:11px}
+.pm-registration-controls{display:flex;align-items:end;gap:8px}
+.pm-registration-controls label{display:grid;gap:5px;color:#35536c;font-size:10px;font-weight:800}
+.pm-registration-controls select{min-width:180px;min-height:36px;padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text);font:inherit;font-size:11px}
+.pm-registration-empty{padding:12px;border:1px dashed var(--border);border-radius:9px;color:var(--muted);font-size:12px;text-align:center}
+@media(max-width:650px){.pm-registration-row{grid-template-columns:1fr}.pm-registration-controls{align-items:stretch;flex-wrap:wrap}.pm-registration-controls label{flex:1 1 180px}.pm-registration-controls .btn{align-self:end}}
+.pm-panel,.pm-stat,.pm-registration-list,.pm-registration-row,.pm-filter,.pm-table-wrap{position:relative;border-color:#d8e5f1}
+.pm-panel::before,.pm-stat::before,.pm-registration-list::before,.pm-registration-row::before,.pm-filter::before,.pm-table-wrap::before{position:absolute;top:0;right:12px;left:12px;height:2px;border-radius:999px;background:linear-gradient(90deg,rgba(31,102,153,.55),rgba(91,158,197,.44),rgba(239,199,91,.38));content:"";pointer-events:none}
 </style>
 <div class="pm">
-  <header class="pm-hero"><div>@if($section!=='dashboard')<h1>{{ $heading }}</h1>@endif<p>{{ $nav[$section][1] }}</p></div>@if($section!=='periods')<a class="btn btn-yellow" href="{{ route('admin.proposals.index') }}">Lihat semua pengajuan</a>@endif</header>
+  @unless($section === 'all')
+    <header class="pm-hero"><div>@if($section!=='dashboard')<h1>{{ $heading }}</h1>@endif<p>{{ $nav[$section][1] }}</p></div>@if(!in_array($section, ['periods', 'all'], true))<a class="btn btn-yellow" href="{{ route('admin.proposals.index') }}">Lihat semua pengajuan</a>@endif</header>
+  @endunless
   @if(session('success'))<div class="pm-flash">{{ session('success') }}</div>@endif
   @if($errors->any())<div class="pm-flash error">{{ $errors->first() }}</div>@endif
 
@@ -56,35 +90,36 @@
     @push('scripts')<script>document.querySelectorAll('[data-edit-period]').forEach(button=>button.addEventListener('click',()=>{const form=document.querySelector('.pm-period-form');form.elements.month.value=button.dataset.editPeriod;form.elements.quota.value=button.dataset.quota;form.elements.is_open.value=button.dataset.open;form.scrollIntoView({behavior:'smooth',block:'center'})}));</script>@endpush
   @else
     @if($section==='budgets')<div class="pm-stats"><article class="pm-stat"><span>Total diajukan · {{ $year }}</span><strong style="font-size:17px">Rp{{ number_format($summary['requested_budget'],0,',','.') }}</strong></article><article class="pm-stat"><span>Total disetujui</span><strong style="font-size:17px">Rp{{ number_format($summary['approved_budget'],0,',','.') }}</strong></article><article class="pm-stat"><span>Selisih</span><strong style="font-size:17px">Rp{{ number_format($summary['requested_budget']-$summary['approved_budget'],0,',','.') }}</strong></article><article class="pm-stat"><span>Jumlah pengajuan beranggaran</span><strong>{{ $proposals->total() }}</strong></article></div>@endif
-    <section class="pm-panel"><h2>{{ $section==='review'?'Antrian pemeriksaan':($section==='budgets'?'Rincian anggaran produk':$heading) }}</h2><p class="pm-note">Data menggunakan pengajuan dan item anggaran yang tersimpan.</p>
+    <section class="pm-panel">@unless($section==='all')<h2>{{ $section==='review'?'Antrian pemeriksaan':($section==='budgets'?'Rincian anggaran produk':$heading) }}</h2><p class="pm-note">Data menggunakan pengajuan dan item anggaran yang tersimpan.</p>@endunless
       @if($section==='all')
-        <form class="pm-filter" method="GET" action="{{ route('admin.proposals.index') }}">
+        <form id="proposalFilterForm" class="pm-filter" method="GET" action="{{ route('admin.proposals.index') }}">
+          <input type="hidden" name="sort" value="{{ $filters['sort'] ?? 'latest' }}">
           <div class="pm-filter-topbar">
             <label class="pm-filter-field pm-filter-search">
               <span>Pencarian pengajuan</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
-              <input type="search" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Nomor, nama produk, ketua tim, atau email">
+              <input type="search" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Nama produk atau nama pengaju">
+            </label>
+            <label class="pm-filter-field pm-filter-status"><span>Status</span>
+              <select name="status">
+                <option value="">Semua Status</option>
+                <option value="accepted" @selected(($filters['status'] ?? '') === 'accepted')>Diterima</option>
+                <option value="rejected" @selected(($filters['status'] ?? '') === 'rejected')>Ditolak</option>
+                <option value="not_reviewed" @selected(($filters['status'] ?? '') === 'not_reviewed')>Belum Diperiksa</option>
+                <option value="reviewed" @selected(($filters['status'] ?? '') === 'reviewed')>Sudah Diperiksa</option>
+                <option value="pending" @selected(($filters['status'] ?? '') === 'pending')>Ditunda</option>
+              </select>
             </label>
             <a class="btn btn-light pm-filter-reset" href="{{ route('admin.proposals.index') }}">Reset</a>
           </div>
-          <label class="pm-filter-field pm-filter-span-2">Status
-            <select name="status"><option value="">Semua Status</option>@foreach(\App\Models\PublicProductProposal::STATUSES as $key=>$label)<option value="{{ $key }}" @selected(($filters['status'] ?? '')===$key)>{{ $label }}</option>@endforeach</select>
-          </label>
-          <label class="pm-filter-field pm-filter-span-2">Tanggal pengajuan
-            <input type="date" name="date" value="{{ $filters['date'] ?? '' }}">
-          </label>
-          <label class="pm-filter-field pm-filter-span-2">Urutkan
-            <select name="sort"><option value="latest" @selected(($filters['sort'] ?? 'latest')==='latest')>Terbaru</option><option value="oldest" @selected(($filters['sort'] ?? '')==='oldest')>Terlama</option><option value="product_asc" @selected(($filters['sort'] ?? '')==='product_asc')>Nama produk A–Z</option><option value="product_desc" @selected(($filters['sort'] ?? '')==='product_desc')>Nama produk Z–A</option><option value="budget_desc" @selected(($filters['sort'] ?? '')==='budget_desc')>Anggaran tertinggi</option><option value="budget_asc" @selected(($filters['sort'] ?? '')==='budget_asc')>Anggaran terendah</option></select>
-          </label>
         </form>
-        <div class="pm-filter-result"><strong>Menampilkan {{ $proposals->firstItem() ?? 0 }}–{{ $proposals->lastItem() ?? 0 }} dari {{ number_format($proposals->total()) }} hasil</strong><span>Total pengajuan aktif: {{ number_format($totalProposals) }}</span></div>
         @push('scripts')
           <script>
             document.querySelectorAll('.pm-filter').forEach((form) => {
               const searchInput = form.querySelector('input[type="search"]');
               let searchTimer;
 
-              form.querySelectorAll('select, input[type="date"]').forEach((control) => {
+              form.querySelectorAll('select').forEach((control) => {
                 control.addEventListener('change', () => form.requestSubmit());
               });
 
@@ -100,6 +135,95 @@
                   form.requestSubmit();
                 }
               });
+
+              form.addEventListener('submit', (event) => {
+                event.preventDefault();
+                const target = new URL(form.action, window.location.href);
+                const formData = new FormData(form);
+                target.search = '';
+                for (const [key, value] of formData.entries()) {
+                  if (String(value).trim() !== '') target.searchParams.set(key, value);
+                }
+                target.searchParams.delete('page');
+                loadProposalTable(target);
+              });
+            });
+
+            let proposalSort = new URLSearchParams(window.location.search).get('sort') || 'latest';
+            let proposalTableController = null;
+            let proposalTableRequest = 0;
+            const sortOptions = {
+              date: ['latest', 'oldest'],
+              product: ['product_asc', 'product_desc'],
+              budget: ['budget_desc', 'budget_asc'],
+            };
+
+            async function loadProposalTable(target, { updateHistory = true } = {}) {
+              const requestId = ++proposalTableRequest;
+              proposalTableController?.abort();
+              proposalTableController = new AbortController();
+              const activeTable = document.querySelector('.pm-table-wrap');
+              activeTable?.setAttribute('aria-busy', 'true');
+
+              try {
+                const response = await fetch(target, {
+                  signal: proposalTableController.signal,
+                  headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
+                });
+                if (!response.ok) throw new Error('Data pengajuan gagal dimuat.');
+                const documentFragment = new DOMParser().parseFromString(await response.text(), 'text/html');
+                const nextTable = documentFragment.querySelector('.pm-table-wrap');
+                const nextPagination = documentFragment.querySelector('.pm-pagination');
+                const currentTable = document.querySelector('.pm-table-wrap');
+                const currentPagination = document.querySelector('.pm-pagination');
+                if (requestId !== proposalTableRequest || !nextTable || !currentTable) return;
+
+                currentTable.replaceWith(nextTable);
+                if (currentPagination && nextPagination) currentPagination.replaceWith(nextPagination);
+                proposalSort = new URL(target).searchParams.get('sort') || 'latest';
+                const sortInput = document.querySelector('#proposalFilterForm input[name="sort"]');
+                if (sortInput) sortInput.value = proposalSort;
+                if (updateHistory) window.history.pushState({}, '', target);
+              } catch (error) {
+                if (error.name !== 'AbortError' && requestId === proposalTableRequest) toast(error.message, 'error');
+              } finally {
+                if (requestId === proposalTableRequest) document.querySelector('.pm-table-wrap')?.removeAttribute('aria-busy');
+              }
+            }
+
+            document.addEventListener('click', (event) => {
+              const sortLink = event.target.closest('.pm-sort-link[data-sort-field]');
+              const pageLink = event.target.closest('.pm-pagination a');
+              if (sortLink) {
+                event.preventDefault();
+                const options = sortOptions[sortLink.dataset.sortField];
+                const nextSort = options.includes(proposalSort) ? options[(options.indexOf(proposalSort) + 1) % options.length] : options[0];
+                proposalSort = nextSort;
+                const target = new URL(window.location.href);
+                target.searchParams.set('sort', nextSort);
+                target.searchParams.delete('page');
+                loadProposalTable(target);
+                return;
+              }
+              if (pageLink) {
+                const target = new URL(pageLink.href, window.location.href);
+                if (target.origin !== window.location.origin) return;
+                event.preventDefault();
+                target.searchParams.set('sort', proposalSort);
+                loadProposalTable(target);
+              }
+            });
+
+            window.addEventListener('popstate', () => {
+              const query = new URLSearchParams(window.location.search);
+              proposalSort = query.get('sort') || 'latest';
+              const form = document.querySelector('#proposalFilterForm');
+              if (form) {
+                form.elements.search.value = query.get('search') || '';
+                form.elements.status.value = query.get('status') || '';
+                form.elements.sort.value = proposalSort;
+              }
+              loadProposalTable(window.location.href, { updateHistory: false });
             });
           </script>
         @endpush

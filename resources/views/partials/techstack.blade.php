@@ -15,7 +15,7 @@
     <div class="filters">
       <div class="search">
         <x-icon name="search" />
-        <input type="search" id="searchInput" placeholder="Cari nama produk..." aria-label="Cari nama produk">
+        <input type="search" id="searchInput" value="{{ $initialFilters['search'] ?? '' }}" placeholder="Cari nama produk..." aria-label="Cari nama produk">
       </div>
     </div>
     <div class="table-wrapper" id="tableWrap">
@@ -89,6 +89,7 @@
 @endsection
 
 @push('scripts')
+<script>window.__initialTechstackPage = @json($initialProductPage); window.__initialTechstackFilters = @json($initialFilters);</script>
 @verbatim
 <script>
 const state={page:1,perPage:10,search:''};
@@ -136,13 +137,12 @@ function showEmpty(html){
 
 async function load(){
   const mine=++seq;
-  $('tableWrap').classList.add('loading');
 
   try{
     const query=new URLSearchParams({page:state.page,per_page:state.perPage});
     if(state.search)query.set('search',state.search);
 
-    const response=await api('/products?'+query);
+    const response=await api('/admin/products?'+query);
     if(mine!==seq)return;
 
     if(!response.data.length&&response.meta.current_page>1){
@@ -161,8 +161,6 @@ async function load(){
     $('pager').innerHTML='';
     showEmpty(icon('alert')+'Data aspek teknis tidak dapat dimuat.');
     toast(error.message,'error');
-  }finally{
-    if(mine===seq)$('tableWrap').classList.remove('loading');
   }
 }
 
@@ -276,7 +274,16 @@ $('searchInput').addEventListener('input',debounce(event=>{
   load();
 }));
 
-load();
+const initial=window.__initialTechstackPage;
+if(initial){
+  state.page=initial.meta?.current_page||1;
+  state.perPage=initial.meta?.per_page||10;
+  state.search=String(window.__initialTechstackFilters?.search||'');
+  rows=initial.data||[];
+  renderRows();
+  showEmpty(rows.length?'':icon('inbox')+(state.search?'Produk tidak ditemukan. Ubah kata kunci.':'Belum ada data produk.'));
+  renderPager($('pager'),initial.meta,page=>{state.page=page;load()});
+}else{load()}
 </script>
 @endverbatim
 @endpush

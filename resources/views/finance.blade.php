@@ -3,9 +3,12 @@
 @section('title', auth()->user()->isAdministrator() ? 'Rencana Keuangan' : 'Pengajuan Keuangan')
 @section('heading', auth()->user()->isAdministrator() ? 'Rencana Keuangan' : 'Pengajuan Keuangan')
 @section('page-class', 'page-finance')
-
 @push('styles')
 <style>
+.topbar-heading-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.fw-report-toolbar{display:flex;align-items:center}
+.fw-report-toolbar label{display:flex;align-items:center;gap:8px;color:#5d7187;font-size:11px;font-weight:700;white-space:nowrap}
+.fw-report-toolbar select{width:88px;min-height:34px;padding:6px 9px;border:1px solid #dce6f0;border-radius:9px;background:#fff;color:#193652;font:inherit;font-size:12px}
 .finance-intro>div{min-width:0;flex:1}
 .finance-report-card,.ledger-section{min-width:0}
 .finance-report-heading{flex-wrap:wrap}
@@ -42,27 +45,20 @@
 @endpush
 
 @section('content')
-  <section class="finance-intro">
-    <div>
-      <span class="finance-eyebrow">{{ auth()->user()->isAdministrator() ? 'PERENCANAAN ANGGARAN' : 'PENGAJUAN ANGGARAN' }}</span>
-      <h1>{{ auth()->user()->isAdministrator() ? 'Rencana Keuangan' : 'Pengajuan Keuangan' }}</h1>
-      <p>{{ auth()->user()->isAdministrator() ? 'Pantau saldo kas, anggaran tahunan, pemasukan, dan pengeluaran dalam satu tempat.' : 'Ajukan kebutuhan pembelian dan pantau progres persetujuan setiap periode.' }}</p>
-    </div>
-    @if(auth()->user()->isAdministrator())
-      <label class="finance-period-picker" for="fwYear">
-        <span>Tahun laporan</span>
-        <input id="fwYear" type="number" min="2000" max="2100" value="{{ now()->year }}">
-      </label>
-    @else
+  @if(auth()->user()->isAdministrator())
+    @include('finance-admin-ledger')
+  @else
+    <section class="finance-intro">
+      <div>
+        <span class="finance-eyebrow">PENGAJUAN ANGGARAN</span>
+        <h1>Pengajuan Keuangan</h1>
+        <p>Ajukan kebutuhan pembelian dan pantau progres persetujuan setiap periode.</p>
+      </div>
       <label class="finance-period-picker" for="financeMonth">
         <span>Periode pengajuan</span>
         <input id="financeMonth" type="month" value="{{ now()->format('Y-m') }}" required>
       </label>
-    @endif
-  </section>
-
-  @if(auth()->user()->isAdministrator())
-  @include('finance-admin-ledger')
+    </section>
   @endif
 
   @unless(auth()->user()->isAdministrator())

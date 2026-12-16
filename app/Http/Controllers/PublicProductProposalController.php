@@ -4,10 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Mail\PublicProductProposalReceived;
 use App\Mail\PublicProductProposalStatusUpdated;
+use App\Models\FinanceExpense;
+use App\Models\Product;
 use App\Models\PublicProductProposal;
 use App\Models\PublicProposalPeriod;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -23,10 +26,21 @@ use Throwable;
 class PublicProductProposalController extends Controller
 {
     private const SUPPORTING_FILE_TYPES = 'pdf,doc,docx,ppt,pptx,xls,xlsx,jpg,jpeg,png,webp';
+    private const PROPOSAL_FILE_TYPES = 'pdf';
 
     public function create(): RedirectResponse
     {
         return redirect()->to(route('public.home').'#pengajuan');
+    }
+
+    public function pendingCount(): JsonResponse
+    {
+        $count = PublicProductProposal::query()
+            ->where('status', 'pending')
+            ->whereNull('archived_at')
+            ->count();
+
+        return response()->json(['count' => $count]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -35,15 +49,14 @@ class PublicProductProposalController extends Controller
             'email' => ['required', 'email', 'max:255'],
             'phone' => ['required', 'string', 'max:32', 'regex:/^[0-9+() .-]+$/'],
             'team_leader' => ['required', 'string', 'max:255'],
-            'study_program' => ['required', 'string', 'max:255'],
-            'semester' => ['required', 'integer', 'between:1,14'],
+            'affiliation' => ['nullable', 'string', 'max:255'],
             'product_name' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:12000'],
-            'items' => ['required', 'array', 'min:1', 'max:100'],
+            'items' => ['required', 'array', 'list', 'min:1', 'max:100'],
             'items.*.name' => ['required', 'string', 'max:255'],
             'items.*.requested_amount' => ['required', 'numeric', 'min:0', 'max:999999999999.99'],
             'items.*.description' => ['required', 'string', 'max:5000'],
-            'attachment' => ['required', 'file', 'mimes:'.self::SUPPORTING_FILE_TYPES, 'max:20480'],
+            'attachment' => ['required', 'file', 'mimes:'.self::PROPOSAL_FILE_TYPES, 'mimetypes:application/pdf', 'max:35840'],
         ]);
 
         $storedFiles = [];
@@ -126,43 +139,41 @@ class PublicProductProposalController extends Controller
         if ($section === 'all') {
             $filterRules += [
                 'search' => ['nullable', 'string', 'max:255'],
-                'status' => ['nullable', 'in:'.implode(',', array_keys(PublicProductProposal::STATUSES))],
-                'date' => ['nullable', 'date_format:Y-m-d'],
+                'status' => ['nullable', 'in:accepted,rejected,not_reviewed,reviewed,pending'],
                 'sort' => ['nullable', 'in:latest,oldest,product_asc,product_desc,budget_desc,budget_asc'],
             ];
         }
         $filters = $request->validate($filterRules);
-
         $baseQuery = PublicProductProposal::query()
             ->with('period')
             ->withSum('items as requested_total', 'requested_amount')
-            ->withSum('items as approved_items_total', 'approved_amount')
             ->when($section === 'archive', fn (Builder $query) => $query->whereNotNull('archived_at'), fn (Builder $query) => $query->whereNull('archived_at'))
             ->when($section === 'review', fn (Builder $query) => $query->whereIn('status', ['pending', 'under_review', 'revision_requested']))
             ->when($section === 'accepted', fn (Builder $query) => $query->where('status', 'accepted'))
             ->when($section === 'rejected', fn (Builder $query) => $query->where('status', 'rejected'))
             ->when($section === 'budgets', fn (Builder $query) => $query->whereHas('period', fn (Builder $period) => $period->where('month', 'like', sprintf('%04d-%%', $filters['year'] ?? now()->year))));
 
-        $totalProposals = (clone $baseQuery)->count();
         if ($section === 'all') {
             $baseQuery
                 ->when(filled($filters['search'] ?? null), function (Builder $query) use ($filters): void {
                     $searchTerm = '%'.$filters['search'].'%';
                     $query->where(function (Builder $searchQuery) use ($searchTerm): void {
                         $searchQuery
-                            ->where('number', 'like', $searchTerm)
-                            ->orWhere('product_name', 'like', $searchTerm)
+                            ->where('product_name', 'like', $searchTerm)
                             ->orWhere('team_leader', 'like', $searchTerm)
-                            ->orWhere('name', 'like', $searchTerm)
-                            ->orWhere('email', 'like', $searchTerm);
+                            ->orWhere('name', 'like', $searchTerm);
                     });
                 })
-                ->when(filled($filters['status'] ?? null), fn (Builder $query) => $query->where('status', $filters['status']))
-                ->when(filled($filters['date'] ?? null), fn (Builder $query) => $query->whereDate('created_at', $filters['date']));
+                ->when(($filters['status'] ?? null) === 'accepted', fn (Builder $query) => $query->where('status', 'accepted'))
+                ->when(($filters['status'] ?? null) === 'rejected', fn (Builder $query) => $query->where('status', 'rejected'))
+                ->when(($filters['status'] ?? null) === 'not_reviewed', fn (Builder $query) => $query->where('status', 'pending'))
+                ->when(($filters['status'] ?? null) === 'reviewed', fn (Builder $query) => $query->whereIn('status', ['under_review', 'revision_requested', 'accepted', 'rejected']))
+                ->when(($filters['status'] ?? null) === 'pending', fn (Builder $query) => $query->where('status', 'under_review'));
         }
 
         $sort = $section === 'all' ? ($filters['sort'] ?? 'latest') : 'latest';
         $proposals = (clone $baseQuery)
+            ->when($section === 'all', fn (Builder $query) => $query->with('registeredProduct:id,name'))
             ->when($sort === 'oldest', fn (Builder $query) => $query->orderBy('created_at')->orderBy('id'))
             ->when($sort === 'product_asc', fn (Builder $query) => $query->orderBy('product_name')->orderByDesc('id'))
             ->when($sort === 'product_desc', fn (Builder $query) => $query->orderByDesc('product_name')->orderByDesc('id'))
@@ -172,29 +183,58 @@ class PublicProductProposalController extends Controller
             ->paginate(15)
             ->appends($filters);
         $year = (int) ($filters['year'] ?? now()->year);
-        $currentPeriod = PublicProposalPeriod::query()->withCount('proposals')->where('month', now()->format('Y-m'))->first();
-        $selectedPeriod = PublicProposalPeriod::query()->withCount('proposals')->where('month', now()->format('Y-m'))->first();
-        $totalsQuery = PublicProductProposal::query()->whereHas('period', fn (Builder $period) => $period->where('month', 'like', sprintf('%04d-%%', $year)));
-        $summary = [
-            'total' => PublicProductProposal::query()->count(),
-            'pending' => PublicProductProposal::query()->where('status', 'pending')->whereNull('archived_at')->count(),
-            'under_review' => PublicProductProposal::query()->where('status', 'under_review')->whereNull('archived_at')->count(),
-            'revision_requested' => PublicProductProposal::query()->where('status', 'revision_requested')->whereNull('archived_at')->count(),
-            'accepted' => PublicProductProposal::query()->where('status', 'accepted')->whereNull('archived_at')->count(),
-            'rejected' => PublicProductProposal::query()->where('status', 'rejected')->whereNull('archived_at')->count(),
-            'new' => PublicProductProposal::query()->whereNull('archived_at')->where('status', 'pending')->whereDate('created_at', '>=', now()->startOfMonth())->count(),
-            'requested_budget' => (float) (clone $totalsQuery)->withSum('items as amount', 'requested_amount')->get()->sum('amount'),
-            'approved_budget' => (float) (clone $totalsQuery)->where('status', 'accepted')->sum('approved_budget'),
-        ];
-        $periods = PublicProposalPeriod::query()->withCount('proposals')->where('month', 'like', sprintf('%04d-%%', $year))->orderByDesc('month')->paginate(15, ['*'], 'period_page')->appends($filters);
-        $monthly = collect(range(1, 12))->map(function (int $month) use ($year): array {
-            $period = sprintf('%04d-%02d', $year, $month);
-            $counts = PublicProductProposal::query()->whereHas('period', fn (Builder $q) => $q->where('month', $period))->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status');
+        $currentPeriod = null;
+        $selectedPeriod = null;
+        $summary = ['total' => 0, 'pending' => 0, 'under_review' => 0, 'revision_requested' => 0, 'accepted' => 0, 'rejected' => 0, 'new' => 0, 'requested_budget' => 0.0, 'approved_budget' => 0.0];
+        $periods = collect();
+        $monthly = collect();
 
-            return ['month' => $period, 'name' => Carbon::createFromDate($year, $month, 1)->locale('id')->monthName, 'total' => (int) $counts->sum(), 'statuses' => $counts];
-        });
+        if ($section === 'dashboard') {
+            $currentPeriod = PublicProposalPeriod::query()->withCount('proposals')->where('month', now()->format('Y-m'))->first();
+            $summary = [
+                'total' => PublicProductProposal::query()->count(),
+                'pending' => PublicProductProposal::query()->where('status', 'pending')->whereNull('archived_at')->count(),
+                'under_review' => PublicProductProposal::query()->where('status', 'under_review')->whereNull('archived_at')->count(),
+                'revision_requested' => PublicProductProposal::query()->where('status', 'revision_requested')->whereNull('archived_at')->count(),
+                'accepted' => PublicProductProposal::query()->where('status', 'accepted')->whereNull('archived_at')->count(),
+                'rejected' => PublicProductProposal::query()->where('status', 'rejected')->whereNull('archived_at')->count(),
+                'new' => PublicProductProposal::query()->whereNull('archived_at')->where('status', 'pending')->whereDate('created_at', '>=', now()->startOfMonth())->count(),
+                'requested_budget' => (float) PublicProductProposal::query()
+                    ->whereHas('period', fn (Builder $period) => $period->where('month', 'like', sprintf('%04d-%%', $year)))
+                    ->withSum('items as amount', 'requested_amount')
+                    ->get()
+                    ->sum('amount'),
+                'approved_budget' => (float) PublicProductProposal::query()
+                    ->whereHas('period', fn (Builder $period) => $period->where('month', 'like', sprintf('%04d-%%', $year)))
+                    ->where('status', 'accepted')
+                    ->sum('approved_budget'),
+            ];
+            $monthly = collect(range(1, 12))->map(function (int $month) use ($year): array {
+                $period = sprintf('%04d-%02d', $year, $month);
+                $counts = PublicProductProposal::query()->whereHas('period', fn (Builder $query) => $query->where('month', $period))->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status');
 
-        return view('admin.proposals.management', compact('section', 'proposals', 'summary', 'periods', 'currentPeriod', 'selectedPeriod', 'monthly', 'year', 'filters', 'totalProposals'));
+                return ['month' => $period, 'name' => Carbon::createFromDate($year, $month, 1)->locale('id')->monthName, 'total' => (int) $counts->sum(), 'statuses' => $counts];
+            });
+        } elseif ($section === 'budgets') {
+            $yearQuery = PublicProductProposal::query()->whereHas('period', fn (Builder $period) => $period->where('month', 'like', sprintf('%04d-%%', $year)));
+            $summary['requested_budget'] = (float) (clone $yearQuery)->withSum('items as amount', 'requested_amount')->get()->sum('amount');
+            $summary['approved_budget'] = (float) (clone $yearQuery)->where('status', 'accepted')->sum('approved_budget');
+        } elseif ($section === 'periods') {
+            $selectedMonth = (string) request('month', now()->format('Y-m'));
+            $currentPeriod = PublicProposalPeriod::query()->withCount('proposals')->where('month', now()->format('Y-m'))->first();
+            $selectedPeriod = PublicProposalPeriod::query()->withCount('proposals')->where('month', $selectedMonth)->first();
+            $periods = PublicProposalPeriod::query()->withCount('proposals')
+                ->where('month', 'like', sprintf('%04d-%%', $year))
+                ->orderByDesc('month')
+                ->paginate(15, ['*'], 'period_page')
+                ->appends($filters);
+        }
+
+        if ($section === 'all' && $request->ajax()) {
+            return view('admin.proposals.partials.table', compact('section', 'proposals', 'filters'));
+        }
+
+        return view('admin.proposals.management', compact('section', 'proposals', 'summary', 'periods', 'currentPeriod', 'selectedPeriod', 'monthly', 'year', 'filters'));
     }
 
     public function startReview(Request $request, PublicProductProposal $proposal): RedirectResponse
@@ -238,6 +278,48 @@ class PublicProductProposalController extends Controller
         return back()->with('success', 'Pengajuan dipindahkan ke arsip tanpa menghapus riwayat.');
     }
 
+    public function updateRegistration(Request $request, PublicProductProposal $proposal): RedirectResponse
+    {
+        $data = $request->validate([
+            'registration_status' => ['required', 'in:registered,unregistered'],
+        ]);
+
+        abort_unless($proposal->status === 'accepted' && $proposal->archived_at === null, 422, 'Status pendaftaran hanya dapat diubah untuk pengajuan yang diterima dan belum diarsipkan.');
+
+        $registeredProduct = null;
+        if ($data['registration_status'] === 'registered') {
+            $registeredProduct = Product::query()
+                ->whereRaw('LOWER(TRIM(name)) = LOWER(TRIM(?))', [$proposal->product_name])
+                ->first();
+
+            if ($registeredProduct === null) {
+                throw ValidationException::withMessages([
+                    'registration_status' => 'Produk belum ditemukan di Pendataan Produk. Daftarkan dengan nama yang sama terlebih dahulu.',
+                ]);
+            }
+        }
+
+        DB::transaction(function () use ($proposal, $registeredProduct, $request): void {
+            $lockedProposal = PublicProductProposal::query()->lockForUpdate()->findOrFail($proposal->getKey());
+            abort_unless($lockedProposal->status === 'accepted' && $lockedProposal->archived_at === null, 422, 'Status pendaftaran hanya dapat diubah untuk pengajuan yang diterima dan belum diarsipkan.');
+            $previousProductId = $lockedProposal->registered_product_id;
+            $nextProductId = $registeredProduct?->getKey();
+            $lockedProposal->forceFill(['registered_product_id' => $nextProductId])->save();
+
+            if ($previousProductId !== $nextProductId) {
+                $this->recordActivity($lockedProposal, $request->user(), 'registration_status_updated', [
+                    'from' => $previousProductId === null ? 'unregistered' : 'registered',
+                    'to' => $nextProductId === null ? 'unregistered' : 'registered',
+                    'registered_product_id' => $nextProductId,
+                ]);
+            }
+        });
+
+        return back()->with('success', $registeredProduct === null
+            ? 'Produk ditandai belum didaftarkan.'
+            : 'Produk ditandai sudah didaftarkan.');
+    }
+
     public function index(Request $request): View
     {
         return $this->management($request, 'all');
@@ -257,8 +339,7 @@ class PublicProductProposalController extends Controller
             'team_members' => ['nullable', 'string', 'max:5000'],
             'email' => ['required', 'email', 'max:255'],
             'phone' => ['required', 'string', 'max:32', 'regex:/^[0-9+() .-]+$/'],
-            'study_program' => ['required', 'string', 'max:255'],
-            'semester' => ['required', 'integer', 'between:1,14'],
+            'affiliation' => ['nullable', 'string', 'max:255'],
             'product_name' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:12000'],
             'link' => ['nullable', 'url', 'max:2048'],
@@ -286,22 +367,19 @@ class PublicProductProposalController extends Controller
     {
         $data = $request->validate([
             'status' => ['required', 'in:under_review,revision_requested,accepted,rejected'],
-            'review_notes' => ['nullable', 'string', 'max:10000', 'required_if:status,revision_requested,rejected'],
-            'approved_budget' => ['nullable', 'numeric', 'min:0', 'max:999999999999.99'],
+            'review_notes' => ['nullable', 'string', 'max:10000', 'required_if:status,under_review,revision_requested,rejected'],
             'result_attachment' => ['nullable', 'file', 'mimes:'.self::SUPPORTING_FILE_TYPES, 'max:20480'],
         ]);
-        $requestedAmount = (float) $proposal->items()->sum('requested_amount');
-        $approvedItemTotal = (float) $proposal->approvedItems()->sum('total_amount');
-        $approvedAmount = (float) ($data['approved_budget'] ?? $approvedItemTotal);
-        if (in_array($data['status'], ['rejected', 'revision_requested'], true) && blank($data['review_notes'] ?? null)) {
-            throw ValidationException::withMessages(['review_notes' => $data['status'] === 'rejected' ? 'Alasan penolakan wajib diisi.' : 'Catatan revisi wajib diisi.']);
+        if (in_array($data['status'], ['under_review', 'rejected', 'revision_requested'], true) && blank($data['review_notes'] ?? null)) {
+            $message = match ($data['status']) {
+                'rejected' => 'Alasan penolakan wajib diisi.',
+                'under_review' => 'Alasan pending wajib diisi.',
+                default => 'Catatan revisi wajib diisi.',
+            };
+
+            throw ValidationException::withMessages(['review_notes' => $message]);
         }
-        if ($data['status'] === 'accepted' && ($proposal->approvedItems()->count() === 0 || $approvedAmount <= 0 || abs($approvedAmount - $approvedItemTotal) > 0.009 || $approvedAmount > $requestedAmount)) {
-            throw ValidationException::withMessages(['approved_budget' => 'Setujui item anggaran terlebih dahulu. Total harus lebih dari Rp0, sesuai rincian final, dan tidak melebihi nilai yang diajukan.']);
-        }
-        if ($data['status'] === 'accepted') {
-            $data['approved_budget'] = $approvedAmount;
-        }
+        $data['approved_budget'] = null;
 
         $oldAttachment = $proposal->result_attachment_path;
         $newAttachment = null;
@@ -366,7 +444,7 @@ class PublicProductProposalController extends Controller
     public function updateItems(Request $request, PublicProductProposal $proposal): RedirectResponse
     {
         $validated = $request->validate([
-            'items' => ['required', 'array', 'min:1', 'max:100'],
+            'items' => ['required', 'array', 'list', 'min:1', 'max:100'],
             'items.*.requested_item_id' => ['nullable', 'integer'],
             'items.*.name' => ['required', 'string', 'max:255'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:100000'],
@@ -376,7 +454,10 @@ class PublicProductProposalController extends Controller
 
         DB::transaction(function () use ($proposal, $validated, $request): void {
             $proposal = PublicProductProposal::query()->lockForUpdate()->findOrFail($proposal->getKey());
-            abort_if(in_array($proposal->status, ['rejected', 'accepted'], true), 422, 'Anggaran final tidak dapat diubah setelah ada keputusan akhir.');
+                abort_if($proposal->status !== 'accepted', 422, 'Anggaran proposal hanya dapat dikelola dari Rencana Keuangan setelah pengajuan diterima.');
+            abort_if($proposal->registered_product_id === null, 422, 'Tandai produk sebagai sudah didaftarkan di halaman Pengajuan Produk sebelum anggaran ditetapkan.');
+            $registeredProduct = $proposal->registeredProduct()->first();
+            abort_if($registeredProduct === null, 422, 'Produk yang ditautkan sudah tidak tersedia di katalog.');
             $requestedItems = $proposal->items()->get()->keyBy('id');
             $before = $proposal->approvedItems()->get()->toArray();
             $proposal->approvedItems()->delete();
@@ -400,6 +481,22 @@ class PublicProductProposalController extends Controller
                 }
                 $proposal->approvedItems()->create([...$item, 'public_product_proposal_item_id' => $requestItemId, 'total_amount' => number_format($total, 2, '.', '')]);
                 $approvedTotal += $total;
+            }
+            $requestedTotal = (float) $requestedItems->sum('requested_amount');
+            if ($approvedTotal > $requestedTotal) {
+                throw ValidationException::withMessages(['items' => 'Total anggaran final tidak boleh melebihi total anggaran yang diajukan.']);
+            }
+            $alreadySpent = (float) FinanceExpense::query()->where(function (Builder $query) use ($registeredProduct): void {
+                $query->where('product_id', $registeredProduct->getKey())
+                    ->orWhereRaw('LOWER(TRIM(product_name)) = LOWER(TRIM(?))', [$registeredProduct->name]);
+            })->sum('total_amount');
+            $otherProposalBudgets = (float) PublicProductProposal::query()
+                ->where('status', 'accepted')
+                ->where('id', '!=', $proposal->getKey())
+                ->whereRaw('LOWER(TRIM(product_name)) = LOWER(TRIM(?))', [$registeredProduct->name])
+                ->sum('approved_budget');
+            if ($approvedTotal + $otherProposalBudgets < $alreadySpent) {
+                throw ValidationException::withMessages(['items' => 'Anggaran final tidak boleh lebih kecil dari pengeluaran yang sudah dicatat untuk produk ini.']);
             }
             $proposal->forceFill(['approved_budget' => $approvedTotal])->save();
             $this->recordActivity($proposal, $request->user(), 'budget_updated', ['before' => $before, 'after' => $validated['items'], 'approved_budget' => $approvedTotal]);
@@ -551,12 +648,20 @@ class PublicProductProposalController extends Controller
             default => [$proposal->attachment_path, $proposal->attachment_name, false],
         };
         abort_if(blank($file[0]), 404);
-        abort_unless(Storage::disk('local')->exists($file[0]), 404);
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($file[0]), 404);
         $headers = ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff'];
 
+        if ($kind === 'proposal' && $disk->mimeType($file[0]) === 'application/pdf') {
+            return $disk->response($file[0], $file[1], [
+                ...$headers,
+                'Content-Type' => 'application/pdf',
+            ], 'inline');
+        }
+
         return $file[2]
-            ? Storage::disk('local')->response($file[0], $file[1], $headers)
-            : Storage::disk('local')->download($file[0], $file[1], $headers);
+            ? $disk->response($file[0], $file[1], $headers)
+            : $disk->download($file[0], $file[1], $headers);
     }
 
     /** @param array<string, mixed> $details */

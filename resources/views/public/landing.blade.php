@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="UCIC AI Center menjadi ruang mahasiswa untuk mengembangkan ide, inovasi, dan teknologi menjadi produk nyata.">
+  <meta name="description" content="UCIC AI Center membuka ruang bagi pelajar, mahasiswa, komunitas, dan masyarakat umum untuk mengembangkan ide menjadi produk nyata.">
   <title>UCIC AI Center — Ide Gila, Jadi Nyata</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -44,7 +44,7 @@
         <div class="hero-copy" data-reveal>
           <span class="eyebrow">Ruang tumbuh para inovator muda</span>
           <h1>IDE GILA,<br><span>JADI NYATA.</span></h1>
-          <p class="lead">UCIC AI Center merupakan pusat pengembangan inovasi, kreativitas, dan teknologi kecerdasan buatan yang mendorong mahasiswa untuk mewujudkan ide-ide kreatif menjadi produk nyata. Kami menghadirkan ruang bagi inovator muda untuk mengembangkan teknologi, menciptakan solusi, serta mengkomersialisasikan produk melalui pendampingan dan pengembangan bisnis.</p>
+          <p class="lead">UCIC AI Center membuka ruang bagi pelajar, mahasiswa, komunitas, dan masyarakat umum untuk mengembangkan ide kreatif menjadi produk nyata. Kami mendampingi setiap inovator dalam mengembangkan teknologi, menciptakan solusi, dan menyiapkan produk agar memberi manfaat lebih luas.</p>
           <div class="hero-actions">
             <a class="button button-yellow magnetic" href="#pengajuan">Ajukan Produkmu Sekarang <span aria-hidden="true">→</span></a>
             <a class="button button-white" href="#tahapan">Persyaratan Pengajuan <span aria-hidden="true">↘</span></a>
@@ -64,53 +64,26 @@
 
     <section class="section products-section" id="produk">
       <div class="wrap">
-        <div class="section-title" data-reveal><div><span class="eyebrow">Karya inovator UCIC</span><h2>KENALI PRODUK INOVASI<br><span>UCIC AI CENTER</span></h2></div><p><span class="section-summary-label">DARI IDE KAMPUS, UNTUK DUNIA NYATA</span>Riset, keberanian mencoba, dan kreativitas mahasiswa bertemu dalam karya yang bisa disentuh, dimainkan, dan memberi manfaat.</p></div>
-        @php($additionalProducts = [
-          ['name' => 'STYLEMATCH AI', 'image' => 'stylematch-ai.jpeg', 'category' => 'AI & FASHION', 'description' => 'Pilih pakaian yang sudah kamu miliki dan temukan rekomendasi padu padan untuk gaya yang paling cocok.', 'tags' => ['Rekomendasi outfit', 'Mix & match']],
-          ['name' => 'VELOPOSE', 'image' => 'velopose.jpeg', 'category' => 'AI & OLAHRAGA', 'description' => 'Game balap sepeda yang merespons gerakan tubuh. Kayuhan menambah kecepatan, sementara gerakan condong membantu melewati lintasan.', 'tags' => ['Gerak tubuh', 'Balap interaktif']],
-          ['name' => 'SMART RECIPE FINDER AI', 'image' => 'smart-recipe-finder-ai.jpeg', 'category' => 'AI & KULINER', 'description' => 'Pindai bahan makanan dengan kamera atau cari secara manual untuk mendapat rekomendasi resep dan panduan memasak lewat suara.', 'tags' => ['Pengenalan bahan', 'Rekomendasi resep']],
-          ['name' => 'J.A.R.V.I.S', 'image' => 'jarvis.jpeg', 'category' => 'INTERACTIVE SYSTEM', 'description' => 'Jelajahi antarmuka holografik yang menampilkan status sistem, sensor, dan pilihan visual interaktif.', 'tags' => ['Visual interaktif', 'Kontrol sistem']],
-          ['name' => 'ARSIP NUSANTARA', 'image' => 'arsip-nusantara.jpeg', 'category' => 'BUDAYA & GEOGRAFI', 'description' => 'Kenali budaya dan geografi Indonesia melalui peta interaktif, perbandingan kota, kuis, dan inspirasi wisata.', 'tags' => ['Peta interaktif', 'Budaya Indonesia']],
-          ['name' => 'AI GYM', 'image' => 'ai-gym.jpeg', 'category' => 'AI & KEBUGARAN', 'description' => 'Berlatih di depan kamera untuk memantau gerakan, sudut sendi, dan jumlah repetisi dengan pemrosesan yang menjaga privasi.', 'tags' => ['Pelacakan gerak', 'Latihan privat']],
-          ['name' => 'ALL-SCIENCE SIMS', 'image' => 'all-science-sims.jpeg', 'category' => 'EDUKASI & SAINS', 'description' => 'Pelajari berbagai bidang sains melalui simulasi interaktif, mulai dari fisika dan kimia hingga biologi dan matematika.', 'tags' => ['Simulasi sains', 'Belajar interaktif']],
-          ['name' => 'FLAPPY NEON', 'image' => 'flappy-neon.jpeg', 'category' => 'GAME & ARCADE', 'description' => 'Kendalikan karakter dalam game arcade bernuansa neon dan lewati gerbang laser serta rintangan digital.', 'tags' => ['Game arcade', 'Kontrol responsif']],
-          ['name' => 'TATA SURYA 3D', 'image' => 'tata-surya-3d.jpeg', 'category' => 'EDUKASI & ASTRONOMI', 'description' => 'Jelajahi pergerakan planet dalam simulasi 3D. Atur waktu dan pilih objek langit untuk melihat tata surya lebih dekat.', 'tags' => ['Simulasi 3D', 'Eksplorasi planet']],
-          ['name' => 'QUIZ AI GAME', 'image' => 'quiz-ai-game.jpeg', 'category' => 'EDUKASI & GAME', 'description' => 'Asah pengetahuan lewat kuis interaktif tentang sains, geografi, satwa, sejarah, dan ruang angkasa.', 'tags' => ['Kuis interaktif', 'Papan peringkat']],
-          ['name' => 'RC CAR', 'image' => 'rc-car.jpeg', 'category' => 'ROBOTIKA & IOT', 'description' => 'Kendalikan mobil RC melalui tombol, gerakan jari, atau perintah suara sesuai cara bermain yang kamu pilih.', 'tags' => ['Kendali fleksibel', 'Robotika']],
-          ['name' => 'BELAJAR BAHASA ISYARAT', 'image' => 'belajar-bahasa-isyarat.jpeg', 'category' => 'EDUKASI & AKSESIBILITAS', 'description' => 'Latih huruf dan angka SIBI dengan kamera, pelajari kosakata BISINDO, lalu rangkai menjadi percakapan.', 'tags' => ['SIBI & BISINDO', 'Belajar inklusif']],
-        ])
+        <div class="section-title" data-reveal><div><span class="eyebrow">Karya inovator UCIC</span><h2>KENALI PRODUK INOVASI<br><span>UCIC AI CENTER</span></h2></div><p>Ragam karya teknologi dan kreativitas dari berbagai latar belakang—dikembangkan menjadi solusi yang dapat digunakan dan memberi manfaat.</p></div>
         <div class="showcase-carousel" data-showcase-carousel aria-label="Galeri produk inovasi UCIC AI Center">
         <div class="showcase-grid" data-showcase-track tabindex="0" aria-label="Geser untuk menjelajahi produk">
+          @forelse($showcaseProducts as $index => $product)
           <article class="showcase-card" data-reveal>
-            <div class="showcase-heading"><span>01 / INTERACTIVE AI</span></div>
-            <h3>PINKY BOT</h3>
-            <div class="showcase-photo pinky-photo"><img src="{{ asset('images/products/pinky-bot.jpeg') }}" alt="Pinky BOT, boneka AI interaktif" draggable="false"></div>
-            <p>Pinky BOT adalah teman belajar interaktif berbentuk boneka yang merespons sentuhan dan percakapan. Belajar tentang AI terasa lebih dekat, hangat, dan menyenangkan.</p>
-            <div class="showcase-tags"><span>AI companion</span><span>Touch interaction</span></div>
+            <div class="showcase-heading"><span>{{ str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) }} / {{ $product->technology_category ?: 'INOVASI UCIC' }}</span></div>
+            <h3>{{ $product->name }}</h3>
+            <div class="showcase-photo">
+              @if($product->image_path)
+                <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($product->image_path) }}" alt="{{ $product->name }}" loading="{{ $index < 3 ? 'eager' : 'lazy' }}" draggable="false" style="object-position: {{ $product->image_position_x ?? 50 }}% {{ $product->image_position_y ?? 50 }}%">
+              @else
+                <div class="showcase-photo-placeholder" aria-label="{{ $product->name }}">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($product->name, 0, 2)) }}</div>
+              @endif
+            </div>
+            <p>{{ $product->description ?: ($product->main_function ?: 'Deskripsi produk akan segera diperbarui.') }}</p>
+            <div class="showcase-tags"><span>{{ $product->technology_category ?: 'Produk inovasi' }}</span><span>UCIC AI Center</span></div>
           </article>
-          <article class="showcase-card showcase-card-blue" data-reveal>
-            <div class="showcase-heading"><span>02 / CULTURE & TECHNOLOGY</span></div>
-            <h3>WAYANG KULIT AI</h3>
-            <div class="showcase-photo wayang-photo"><img src="{{ asset('images/products/wayang-kulit-ai.jpeg') }}" alt="Wayang Kulit AI, pengalaman wayang interaktif berbasis teknologi" draggable="false"></div>
-            <p>Wayang Kulit AI menghidupkan seni pewayangan lewat kendali gestur tangan. Gerakkan tokoh secara langsung dengan kamera atau mouse dan kenali tradisi dengan cara baru.</p>
-            <div class="showcase-tags"><span>Budaya digital</span><span>Gestur interaktif</span></div>
-          </article>
-          <article class="showcase-card" data-reveal>
-            <div class="showcase-heading"><span>03 / SMART ROBOTICS</span></div>
-            <h3>MR. GREAT</h3>
-            <div class="showcase-photo great-photo"><img src="{{ asset('images/products/mr-great.jpeg') }}" alt="MR. Great, robot pintar untuk belajar dan berdiskusi" draggable="false"></div>
-            <p>MR. Great adalah robot interaktif untuk belajar dan berdiskusi. Ia membantu mahasiswa mengeksplorasi beragam topik lewat percakapan yang terasa lebih dekat.</p>
-            <div class="showcase-tags"><span>AI interaction</span><span>Learning partner</span></div>
-          </article>
-          @foreach($additionalProducts as $index => $product)
-          <article class="showcase-card" data-reveal>
-            <div class="showcase-heading"><span>{{ str_pad((string) ($index + 4), 2, '0', STR_PAD_LEFT) }} / {{ $product['category'] }}</span></div>
-            <h3>{{ $product['name'] }}</h3>
-            <div class="showcase-photo"><img src="{{ asset('images/products/' . $product['image']) }}" alt="{{ $product['name'] }}" loading="lazy" draggable="false"></div>
-            <p>{{ $product['description'] }}</p>
-            <div class="showcase-tags">@foreach($product['tags'] as $tag)<span>{{ $tag }}</span>@endforeach</div>
-          </article>
-          @endforeach
+          @empty
+            <p class="showcase-empty">Produk inovasi akan tampil di sini setelah ditambahkan ke pendataan produk.</p>
+          @endforelse
         </div>
         <div class="showcase-controls" aria-label="Kontrol galeri produk">
           <span class="showcase-hint">GESER UNTUK MENJELAJAHI</span>
@@ -135,7 +108,7 @@
         <aside class="process-aside" data-reveal>
           <span class="aside-kicker">PANDUAN PENGAJUAN</span><div class="aside-progress" aria-label="Tiga tahap pemeriksaan"><span>01</span><i></i><span>02</span><i></i><span>03</span></div>
           <h3>Satu alur, tiga langkah menuju karya nyata.</h3><p>Siapkan informasi penting sejak awal. Tim akan mengirim pembaruan status dan hasil evaluasi ke email yang didaftarkan.</p>
-          <div class="aside-divider"></div><h4>Siapkan sebelum mengirim</h4><ul><li>Data tim dan kontak email aktif</li><li>Deskripsi produk yang jelas</li><li>Proposal atau dokumen pendukung</li><li>Rencana pasar dan anggaran</li></ul>
+          <div class="aside-divider"></div><h4>Siapkan sebelum mengirim</h4><ul><li>Data pengaju dan kontak email aktif</li><li>Deskripsi produk yang jelas</li><li>Proposal atau dokumen pendukung</li><li>Rencana pasar dan anggaran</li></ul>
           <a class="aside-link" href="#pengajuan">Mulai pengajuan <span>↓</span></a>
         </aside>
       </div>
@@ -143,7 +116,7 @@
 
     <section class="section application-section" id="pengajuan">
       <div class="wrap application-layout">
-        <div class="application-intro" data-reveal><span class="eyebrow">Buka peluang inovasimu</span><h2>AJUKAN PRODUK<br><span>INOVASIMU SEKARANG</span></h2><p>Ubah gagasan menjadi rencana yang bisa ditinjau. Isi formulir dalam tiga bagian, uraikan kebutuhan, lalu pantau kelengkapannya sebelum mengirim.</p><div class="application-quickfacts"><div><strong>03</strong><span>bagian terarah</span></div><div><strong>Auto</strong><span>total anggaran</span></div><div><strong>20 MB</strong><span>batas berkas</span></div></div></div>
+        <div class="application-intro" data-reveal><span class="eyebrow">Terbuka untuk semua kalangan</span><h2>AJUKAN PRODUK<br><span>INOVASIMU SEKARANG</span></h2><p>Pelajar, mahasiswa, komunitas, dan masyarakat umum dapat mengajukan karya. Ceritakan identitas pengaju, ide produk, serta kebutuhan pengembangannya.</p></div>
         <div class="application-card" data-reveal>
           @if(session('success'))<div class="success proposal-success" role="status"><span>✓</span><div><b>Pengajuan terkirim</b><br>{{ session('success') }}</div></div>@endif
           @if($errors->any())<div class="form-alert" role="alert"><b>Formulir belum lengkap.</b> Periksa isian yang ditandai di bawah ini.</div>@endif
@@ -151,11 +124,11 @@
             @csrf
             <div class="proposal-wizard" aria-label="Kemajuan formulir pengajuan">
               <div class="proposal-wizard-heading">
-                <div><span class="proposal-form-kicker">PENGAJUAN PRODUK</span><h3 id="proposalCurrentStepTitle">Identitas tim</h3></div>
+                <div><span class="proposal-form-kicker">PENGAJUAN PRODUK</span><h3 id="proposalCurrentStepTitle">Identitas pengaju</h3></div>
                 <span class="proposal-step-count" id="proposalStepCount">LANGKAH 01 / 03</span>
               </div>
               <nav class="proposal-step-nav" aria-label="Bagian formulir">
-                <button type="button" data-proposal-step-nav="0" aria-controls="proposalStepTeam"><span>01</span> Tim</button>
+                <button type="button" data-proposal-step-nav="0" aria-controls="proposalStepTeam"><span>01</span> Pengaju</button>
                 <button type="button" data-proposal-step-nav="1" aria-controls="proposalStepIdea"><span>02</span> Ide produk</button>
                 <button type="button" data-proposal-step-nav="2" aria-controls="proposalStepBudget"><span>03</span> Anggaran &amp; berkas</button>
               </nav>
@@ -164,13 +137,12 @@
             </div>
 
             <section class="proposal-step-pane" data-proposal-step="0" id="proposalStepTeam" aria-labelledby="proposalStepTeamTitle">
-              <div class="proposal-step-heading"><span>01</span><div><h4 id="proposalStepTeamTitle">Kontak dan identitas tim</h4><p>Gunakan kontak aktif agar tim mudah menerima kabar pengajuan.</p></div></div>
+              <div class="proposal-step-heading"><span>01</span><div><h4 id="proposalStepTeamTitle">Kontak dan identitas pengaju</h4><p>Formulir ini terbuka untuk perorangan maupun tim dari latar belakang apa pun.</p></div></div>
               <div class="form-grid application-form-grid">
                 <div class="field"><label for="email">Email aktif <span>*</span></label><input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="email" placeholder="nama@email.com" required>@error('email')<span class="error">{{ $message }}</span>@enderror</div>
                 <div class="field"><label for="phone">Nomor HP yang dapat dihubungi <span>*</span></label><input id="phone" name="phone" type="tel" inputmode="numeric" pattern="[0-9]*" data-digits-only value="{{ old('phone') }}" autocomplete="tel" placeholder="Contoh: 081234567890" required maxlength="32">@error('phone')<span class="error">{{ $message }}</span>@enderror</div>
-                <div class="field"><label for="team_leader">Nama ketua tim <span>*</span></label><input id="team_leader" name="team_leader" value="{{ old('team_leader') }}" autocomplete="name" placeholder="Nama lengkap ketua tim" required maxlength="255">@error('team_leader')<span class="error">{{ $message }}</span>@enderror</div>
-                <div class="field"><label for="study_program">Program studi <span>*</span></label><input id="study_program" name="study_program" value="{{ old('study_program') }}" placeholder="Contoh: Teknik Informatika" required maxlength="255">@error('study_program')<span class="error">{{ $message }}</span>@enderror</div>
-                <div class="field"><label for="semester">Semester kuliah <span>*</span></label><select id="semester" name="semester" required><option value="">Pilih semester</option>@for($semester=1;$semester<=14;$semester++)<option value="{{ $semester }}" @selected((string) old('semester')===(string) $semester)>Semester {{ $semester }}</option>@endfor</select>@error('semester')<span class="error">{{ $message }}</span>@enderror</div>
+                <div class="field"><label for="team_leader">Nama pengaju / ketua tim <span>*</span></label><input id="team_leader" name="team_leader" value="{{ old('team_leader') }}" autocomplete="name" placeholder="Nama lengkap pengaju" required maxlength="255">@error('team_leader')<span class="error">{{ $message }}</span>@enderror</div>
+                <div class="field"><label for="affiliation">Asal sekolah, kampus, komunitas, atau instansi <small>(opsional)</small></label><input id="affiliation" name="affiliation" value="{{ old('affiliation') }}" placeholder="Contoh: SMK, universitas, komunitas, atau nama instansi" maxlength="255">@error('affiliation')<span class="error">{{ $message }}</span>@enderror</div>
               </div>
               <div class="proposal-step-actions"><span>Bagian 1 dari 3</span><button type="button" class="proposal-step-next" data-proposal-next>Lanjut ke ide produk <span aria-hidden="true">&rarr;</span></button></div>
             </section>
@@ -197,7 +169,7 @@
                   <div class="proposal-item-total"><span>Total anggaran yang diajukan</span><strong id="proposalItemTotal">Rp0</strong></div>
                   @error('items')<span class="error">{{ $message }}</span>@enderror
                 </div>
-                <div class="field full"><label for="attachment">Proposal atau berkas pendukung <span>*</span></label><label class="upload-zone" for="attachment" id="uploadZone"><input id="attachment" name="attachment" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" required><span class="upload-icon" aria-hidden="true">&uarr;</span><b class="upload-title">Pilih berkas atau tarik ke area ini</b><span class="upload-subtitle">PDF, dokumen Office, atau gambar &middot; Maksimal 20 MB</span><span class="upload-filename" id="uploadFilename" aria-live="polite">Belum ada file dipilih</span></label><small class="upload-hint">Unggah dokumen yang menjelaskan produk dan rencana anggaran.</small>@error('attachment')<span class="error">{{ $message }}</span>@enderror</div>
+                <div class="field full"><label for="attachment">Proposal PDF <span>*</span></label><label class="upload-zone" for="attachment" id="uploadZone"><input id="attachment" name="attachment" type="file" accept=".pdf,application/pdf" required><span class="upload-icon" aria-hidden="true">&uarr;</span><b class="upload-title">Pilih berkas atau tarik ke area ini</b><span class="upload-subtitle">Format PDF &middot; Maksimal 35 MB</span><span class="upload-filename" id="uploadFilename" aria-live="polite">Belum ada file dipilih</span></label><small class="upload-hint">Unggah proposal produk dalam format PDF.</small>@error('attachment')<span class="error">{{ $message }}</span>@enderror</div>
               </div>
               <div class="proposal-step-actions"><button type="button" class="proposal-step-back" data-proposal-back><span aria-hidden="true">&larr;</span> Kembali</button><span>Bagian 3 dari 3</span></div>
               <button class="button button-blue submit-proposal magnetic" type="submit"><span>KIRIM PENGAJUAN PRODUK</span><span class="submit-arrow" aria-hidden="true">&rarr;</span></button>
@@ -322,15 +294,15 @@
       const input = document.getElementById('attachment');
       const zone = document.getElementById('uploadZone');
       const filename = document.getElementById('uploadFilename');
-      const maxFileSize = 20 * 1024 * 1024;
+      const maxFileSize = 35 * 1024 * 1024;
       const itemList = document.getElementById('proposalItemList');
       const itemTotal = document.getElementById('proposalItemTotal');
       const publicProposalForm = document.getElementById('publicProposalForm');
-      const acceptedExtensions = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'jpg', 'jpeg', 'png', 'webp'];
+      const acceptedExtensions = ['pdf'];
       const proposalStepPanes = [...publicProposalForm.querySelectorAll('[data-proposal-step]')];
       const proposalStepButtons = [...publicProposalForm.querySelectorAll('[data-proposal-step-nav]')];
       const proposalSubmitButton = publicProposalForm.querySelector('.submit-proposal');
-      const proposalStepTitles = ['Identitas tim', 'Ide produk', 'Anggaran & berkas'];
+      const proposalStepTitles = ['Identitas pengaju', 'Ide produk', 'Anggaran & berkas'];
       const proposalCurrentStepTitle = document.getElementById('proposalCurrentStepTitle');
       const proposalStepCount = document.getElementById('proposalStepCount');
       const proposalCompletionTrack = document.getElementById('proposalCompletionTrack');
@@ -476,7 +448,7 @@
         const extension = file.name.split('.').pop().toLowerCase();
         if (!acceptedExtensions.includes(extension) || file.size > maxFileSize) {
           input.value = '';
-          filename.textContent = !acceptedExtensions.includes(extension) ? 'Jenis berkas ini belum didukung.' : 'Ukuran file melebihi 20 MB.';
+          filename.textContent = !acceptedExtensions.includes(extension) ? 'Jenis berkas ini belum didukung.' : 'Ukuran file melebihi 35 MB.';
           zone.classList.add('has-error');
           zone.classList.remove('has-file');
           return;

@@ -15,7 +15,7 @@
     </div>
     <div class="table-wrapper" id="tableWrap">
       <table>
-        <thead><tr><th>No.</th><th>Nama Kategori</th><th>Deskripsi</th><th>Jumlah Produk</th><th>Dibuat</th><th class="right">Aksi</th></tr></thead>
+        <thead><tr><th>No.</th><th><button type="button" class="table-sort-control" data-category-sort="name" aria-label="Urutkan nama kategori">Nama Kategori <span aria-hidden="true">&#8593;&#8595;</span></button></th><th>Deskripsi</th><th><button type="button" class="table-sort-control" data-category-sort="products_count" aria-label="Urutkan jumlah produk">Jumlah Produk <span aria-hidden="true">&#8593;&#8595;</span></button></th><th><button type="button" class="table-sort-control" data-category-sort="created_at" aria-label="Urutkan tanggal dibuat">Dibuat <span aria-hidden="true">&#8593;&#8595;</span></button></th><th class="right">Aksi</th></tr></thead>
         <tbody id="categoryTable"></tbody>
       </table>
       <div class="empty" id="emptyMessage" hidden></div>
@@ -23,6 +23,14 @@
     <div class="pager" id="pager"></div>
   </section>
 @endsection
+
+@push('styles')
+<style>
+.table-sort-control{display:inline-flex;align-items:center;gap:6px;padding:0;border:0;background:transparent;color:inherit;font:inherit;font-weight:inherit;white-space:nowrap;cursor:pointer}
+.table-sort-control span{color:var(--primary);font-size:13px;font-weight:800;line-height:1}
+.table-sort-control:focus-visible{outline:2px solid var(--primary);outline-offset:3px;border-radius:3px}
+</style>
+@endpush
 
 @section('dialogs')
 <dialog id="categoryDlg" aria-labelledby="categoryDlgTitle">
@@ -41,10 +49,11 @@
 @endsection
 
 @push('scripts')
+<script>window.__initialCategoryPage = @json($initialCategoryPage);</script>
 @verbatim
 <script>
-const state={page:1,perPage:10,search:''};
-let rows=[],seq=0,flashId=null,editingId=null;
+const state={page:1,perPage:10,search:'',sort:'name',direction:'asc'};
+let rows=[],seq=0,flashId=null,editingId=null,loadController=null;
 const dlg=$('categoryDlg'),form=$('categoryForm');
 
 function renderRows(meta){
@@ -53,12 +62,28 @@ function renderRows(meta){
 }
 function showEmpty(html){$('emptyMessage').innerHTML=html;$('emptyMessage').hidden=!html}
 
+function updateSortIndicators(){
+  document.querySelectorAll('[data-category-sort]').forEach(button=>{
+    const active=button.dataset.categorySort===state.sort;
+    button.querySelector('span').textContent=active?(state.direction==='asc'?'↑':'↓'):'↑↓';
+    button.setAttribute('aria-label',`Urutkan ${button.dataset.categorySort==='products_count'?'jumlah produk':'tanggal dibuat'}${active?`, ${state.direction==='asc'?'menaik':'menurun'}`:''}`);
+    button.setAttribute('aria-pressed',active?'true':'false');
+  });
+}
+
+function sortCategoriesBy(field){
+  state.direction=state.sort===field?(state.direction==='asc'?'desc':'asc'):(field==='name'?'asc':'desc');
+  state.sort=field;state.page=1;updateSortIndicators();load();
+}
+
 async function load(){
-  const mine=++seq;$('tableWrap').classList.add('loading');
+  const mine=++seq;
+  loadController?.abort();
+  loadController=new AbortController();
   try{
-    const q=new URLSearchParams({page:state.page,per_page:state.perPage});
+    const q=new URLSearchParams({page:state.page,per_page:state.perPage,sort:state.sort,direction:state.direction});
     if(state.search)q.set('search',state.search);
-    const res=await api('/categories?'+q);
+    const res=await api('/categories?'+q,{signal:loadController.signal});
     if(mine!==seq)return;
     if(!res.data.length&&res.meta.current_page>1){state.page=res.meta.last_page||1;return load()}
     rows=res.data;renderRows(res.meta);
@@ -66,6 +91,7 @@ async function load(){
     renderPager($('pager'),res.meta,p=>{state.page=p;load()});
   }catch(err){
     if(mine!==seq)return;
+    if(err.name==='AbortError')return;
     rows=[];$('categoryTable').innerHTML='';$('pager').innerHTML='';
     showEmpty(icon('alert')+'Data kategori tidak dapat dimuat.');toast(err.message,'error');
   }finally{if(mine===seq)$('tableWrap').classList.remove('loading')}
@@ -110,7 +136,15 @@ $('categoryTable').addEventListener('click',async e=>{
 });
 
 $('searchInput').addEventListener('input',debounce(e=>{state.search=e.target.value.trim();state.page=1;load()}));
-load();
+document.querySelectorAll('[data-category-sort]').forEach(button=>button.addEventListener('click',()=>sortCategoriesBy(button.dataset.categorySort)));
+updateSortIndicators();
+const initial=window.__initialCategoryPage;
+if(initial){
+  state.page=initial.meta?.current_page||1;state.perPage=initial.meta?.per_page||10;
+  rows=initial.data||[];renderRows(initial.meta);
+  showEmpty(rows.length?'':icon('inbox')+'Belum ada kategori. Klik "Tambah Kategori" untuk memulai.');
+  renderPager($('pager'),initial.meta,page=>{state.page=page;load()});
+}else{load()}
 </script>
 @endverbatim
 @endpush

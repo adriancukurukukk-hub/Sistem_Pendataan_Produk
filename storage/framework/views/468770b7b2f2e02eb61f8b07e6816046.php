@@ -97,7 +97,47 @@
 <?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
 <?php endif; ?><span class="menu-text">Pengajuan Produk</span>
+      <span class="menu-notification-count" data-pending-proposals-url="<?php echo e(route('admin.proposals.pending-count')); ?>" aria-label="<?php echo e($pendingProposalCount); ?> pengajuan belum diperiksa" <?php if($pendingProposalCount === 0): ?> hidden <?php endif; ?>><?php echo e($pendingProposalCount); ?></span>
     </a>
+    <?php $__env->startPush('scripts'); ?>
+      <script>
+        (() => {
+          const badge = document.querySelector('[data-pending-proposals-url]');
+          if (!badge) return;
+
+          const updatePendingProposalCount = async () => {
+            try {
+              const response = await fetch(badge.dataset.pendingProposalsUrl, {
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' },
+              });
+              if (!response.ok) return;
+
+              const result = await response.json();
+              const count = Number(result.count);
+              if (!Number.isSafeInteger(count) || count < 0) return;
+
+              const previousCount = Number(badge.textContent);
+              badge.textContent = String(count);
+              badge.hidden = count === 0;
+              badge.setAttribute('aria-label', `${count} pengajuan belum diperiksa`);
+
+              if (count > previousCount) {
+                badge.classList.remove('is-updated');
+                void badge.offsetWidth;
+                badge.classList.add('is-updated');
+                window.setTimeout(() => badge.classList.remove('is-updated'), 650);
+              }
+            } catch {
+              // The current badge stays visible if a background refresh is unavailable.
+            }
+          };
+
+          updatePendingProposalCount();
+          window.setInterval(updatePendingProposalCount, 30000);
+        })();
+      </script>
+    <?php $__env->stopPush(); ?>
     <a href="<?php echo e(route('admin.finance')); ?>" class="<?php echo \Illuminate\Support\Arr::toCssClasses(['menu-finance', 'active' => request()->routeIs('admin.finance') || request()->routeIs('pages.finance')]); ?>" data-tooltip="Rencana Keuangan" <?php if(request()->routeIs('admin.finance') || request()->routeIs('pages.finance')): ?> aria-current="page" <?php endif; ?>>
       <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>

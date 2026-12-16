@@ -44,7 +44,7 @@ class FinancePlanController extends Controller
     {
         $this->authorizeSubmission($request->user(), $submission);
         $validated = $request->validate([
-            'items' => ['present', 'array', 'max:100'],
+            'items' => ['present', 'array', 'list', 'max:100'],
             'items.*.name' => ['required', 'string', 'max:255'],
             'items.*.price' => ['required', 'numeric', 'min:0', 'max:999999999999.99'],
             'items.*.description' => ['required', 'string', 'max:5000'],

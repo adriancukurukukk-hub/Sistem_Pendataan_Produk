@@ -21,7 +21,47 @@
     @if(auth()->user()->isAdministrator())
     <a href="{{ route('admin.proposals.index') }}" @class(['menu-submissions', 'active' => request()->routeIs('admin.proposals.*') || request()->routeIs('pages.product-submissions*', 'product-submissions.*')]) data-tooltip="Pengajuan Produk" @if(request()->routeIs('admin.proposals.*') || request()->routeIs('pages.product-submissions*', 'product-submissions.*')) aria-current="page" @endif>
       <x-icon name="inbox" /><span class="menu-text">Pengajuan Produk</span>
+      <span class="menu-notification-count" data-pending-proposals-url="{{ route('admin.proposals.pending-count') }}" aria-label="{{ $pendingProposalCount }} pengajuan belum diperiksa" @if($pendingProposalCount === 0) hidden @endif>{{ $pendingProposalCount }}</span>
     </a>
+    @push('scripts')
+      <script>
+        (() => {
+          const badge = document.querySelector('[data-pending-proposals-url]');
+          if (!badge) return;
+
+          const updatePendingProposalCount = async () => {
+            try {
+              const response = await fetch(badge.dataset.pendingProposalsUrl, {
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' },
+              });
+              if (!response.ok) return;
+
+              const result = await response.json();
+              const count = Number(result.count);
+              if (!Number.isSafeInteger(count) || count < 0) return;
+
+              const previousCount = Number(badge.textContent);
+              badge.textContent = String(count);
+              badge.hidden = count === 0;
+              badge.setAttribute('aria-label', `${count} pengajuan belum diperiksa`);
+
+              if (count > previousCount) {
+                badge.classList.remove('is-updated');
+                void badge.offsetWidth;
+                badge.classList.add('is-updated');
+                window.setTimeout(() => badge.classList.remove('is-updated'), 650);
+              }
+            } catch {
+              // The current badge stays visible if a background refresh is unavailable.
+            }
+          };
+
+          updatePendingProposalCount();
+          window.setInterval(updatePendingProposalCount, 30000);
+        })();
+      </script>
+    @endpush
     <a href="{{ route('admin.finance') }}" @class(['menu-finance', 'active' => request()->routeIs('admin.finance') || request()->routeIs('pages.finance')]) data-tooltip="Rencana Keuangan" @if(request()->routeIs('admin.finance') || request()->routeIs('pages.finance')) aria-current="page" @endif>
       <x-icon name="wallet" /><span class="menu-text">Rencana Keuangan</span>
     </a>

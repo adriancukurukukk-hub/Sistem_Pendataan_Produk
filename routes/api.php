@@ -12,14 +12,16 @@ use App\Http\Controllers\TechstackController;
 use App\Models\ProductDocument;
 use Illuminate\Support\Facades\Route;
 
-Route::get('dashboard', DashboardController::class)->name('dashboard.summary');
+Route::get('dashboard', DashboardController::class)
+    ->middleware(['web', 'auth', 'active', 'can:admin'])
+    ->name('dashboard.summary');
 Route::get('products', [ProductController::class, 'index'])->name('products.index');
 Route::get('products/{product}', [ProductController::class, 'show'])
     ->whereNumber('product')
     ->name('products.show');
 Route::get('products/{product}/documents/{kind}', [ProductDocumentController::class, 'show'])
     ->whereNumber('product')
-    ->whereIn('kind', ProductDocument::KINDS)
+    ->whereIn('kind', ['manual-book'])
     ->name('products.documents.show');
 
 Route::middleware(['web', 'auth', 'active'])->group(function (): void {
@@ -38,6 +40,15 @@ Route::middleware(['web', 'auth', 'active'])->group(function (): void {
         ->name('finance.submissions.submit');
 
     Route::middleware('can:admin')->group(function (): void {
+        Route::get('admin/products', [ProductController::class, 'index'])->name('admin.products.index');
+        Route::get('admin/products/{product}', [ProductController::class, 'show'])
+            ->whereNumber('product')
+            ->name('admin.products.show');
+        Route::get('admin/products/{product}/documents/{kind}', [ProductDocumentController::class, 'show'])
+            ->whereNumber('product')
+            ->whereIn('kind', ProductDocument::KINDS)
+            ->name('admin.products.documents.show');
+
         Route::get('finance/admin/workspace', [FinanceAdminController::class, 'workspace'])->name('finance.admin.workspace');
         Route::put('finance/admin/opening-balance', [FinanceAdminController::class, 'saveOpeningBalance'])->name('finance.admin.opening-balance.update');
         Route::get('finance/admin/incomes', [FinanceAdminController::class, 'incomes'])->name('finance.admin.incomes.index');

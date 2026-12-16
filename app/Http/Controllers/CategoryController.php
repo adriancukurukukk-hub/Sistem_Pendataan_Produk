@@ -10,12 +10,35 @@ use App\Services\CategoryManager;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\View\View;
 
 class CategoryController extends Controller
 {
+    public function page(ListCategoriesRequest $request): View
+    {
+        $filters = ['per_page' => 10, 'sort' => 'name', 'direction' => 'asc', ...$request->validated()];
+        $initialCategoryPage = CategoryResource::collection(
+            $this->buildCategoryQuery($filters)
+                ->paginate($filters['per_page'])
+                ->appends($filters),
+        )->response($request)->getData(true);
+
+        return view('categories', [
+            'initialCategoryPage' => $initialCategoryPage,
+        ]);
+    }
+
     public function index(ListCategoriesRequest $request): AnonymousResourceCollection
     {
         $filters = $request->validated();
+        $query = $this->buildCategoryQuery($filters);
+
+        return CategoryResource::collection($query->paginate($filters['per_page'] ?? 15)->appends($filters));
+    }
+
+    /** @param array<string, mixed> $filters */
+    private function buildCategoryQuery(array $filters): Builder
+    {
         $query = Category::withCount('products');
 
         if (filled($filters['search'] ?? null)) {
@@ -26,9 +49,11 @@ class CategoryController extends Controller
             });
         }
 
-        return CategoryResource::collection(
-            $query->orderBy('name')->paginate($filters['per_page'] ?? 15)->appends($filters),
-        );
+        $sortField = $filters['sort'] ?? 'name';
+        $sortDirection = $filters['direction'] ?? 'asc';
+        $query->orderBy($sortField, $sortDirection)->orderBy('id');
+
+        return $query;
     }
 
     public function store(SaveCategoryRequest $request, CategoryManager $manager): CategoryResource

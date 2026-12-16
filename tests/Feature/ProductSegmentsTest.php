@@ -36,6 +36,13 @@ class ProductSegmentsTest extends TestCase
             ->assertJsonPath('data.recent.0.name', 'Aplikasi');
     }
 
+    public function test_dashboard_summary_is_not_available_to_guests(): void
+    {
+        $this->app['auth']->forgetGuards();
+
+        $this->getJson('/api/dashboard')->assertUnauthorized();
+    }
+
     public function test_products_can_be_filtered_by_type_and_development_state(): void
     {
         $this->seedProducts();
