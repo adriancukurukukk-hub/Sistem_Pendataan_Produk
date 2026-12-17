@@ -73,15 +73,30 @@ class PublicProductProposalController extends Controller
 
             $proposal = DB::transaction(function () use ($data, $items, $attachmentPath, $attachmentName): PublicProductProposal {
                 $month = now()->format('Y-m');
-                DB::table('public_proposal_periods')->insertOrIgnore(['month' => $month, 'quota' => 3, 'is_open' => true, 'created_at' => now(), 'updated_at' => now()]);
-                $period = PublicProposalPeriod::query()->where('month', $month)->lockForUpdate()->firstOrFail();
+                $period = PublicProposalPeriod::query()->where('month', $month)->lockForUpdate()->first();
+                if ($period === null) {
+                    throw ValidationException::withMessages(['period' => 'Jadwal pengajuan bulan ini belum tersedia. Silakan cek kembali nanti.']);
+                }
                 if (! $period->is_open) {
                     throw ValidationException::withMessages(['period' => 'Periode pengajuan bulan ini sedang ditutup.']);
                 }
+                if ($period->starts_at !== null && now()->lt($period->starts_at)) {
+                    throw ValidationException::withMessages([
+                        'period' => 'Pengajuan periode ini baru dibuka pada '.$period->starts_at->locale('id')->translatedFormat('d F Y, H:i').'.',
+                    ]);
+                }
+                if ($period->ends_at !== null && now()->gte($period->ends_at)) {
+                    throw ValidationException::withMessages([
+                        'period' => 'Periode pengajuan bulan ini telah berakhir pada '.$period->ends_at->locale('id')->translatedFormat('d F Y, H:i').'.',
+                    ]);
+                }
                 $usedSlots = $period->proposals()->lockForUpdate()->pluck('slot')->all();
-                $slot = $period->quota > 0
+                $usedSlots = array_map('intval', array_filter($usedSlots, fn (mixed $slot): bool => $slot !== null));
+                $slot = $period->is_unlimited
+                    ? (empty($usedSlots) ? 1 : max($usedSlots) + 1)
+                    : ($period->quota > 0
                     ? collect(range(1, $period->quota))->first(fn (int $candidate): bool => ! in_array($candidate, $usedSlots, true))
-                    : null;
+                    : null);
 
                 if ($slot === null) {
                     throw ValidationException::withMessages([
@@ -252,17 +267,50 @@ class PublicProductProposalController extends Controller
 
     public function savePeriod(Request $request): RedirectResponse
     {
-        $data = $request->validate(['month' => ['required', 'date_format:Y-m'], 'quota' => ['required', 'integer', 'min:0', 'max:10000'], 'is_open' => ['required', 'boolean']]);
+        $periodMonthRule = static function (string $attribute, mixed $value, \Closure $fail) use ($request): void {
+            $month = $request->input('month');
+            if (! filled($value) || ! is_string($month) || preg_match('/^\d{4}-\d{2}$/', $month) !== 1) {
+                return;
+            }
+
+            try {
+                $dateMonth = Carbon::parse((string) $value)->format('Y-m');
+            } catch (\Throwable) {
+                return;
+            }
+
+            if ($dateMonth !== $month) {
+                $fail('Tanggal mulai dan akhir harus berada di dalam bulan periode yang dipilih.');
+            }
+        };
+        $data = $request->validate([
+            'month' => ['required', 'date_format:Y-m'],
+            'starts_at' => ['nullable', 'required_with:ends_at', 'date', $periodMonthRule],
+            'ends_at' => ['nullable', 'required_with:starts_at', 'date', ...($request->filled('starts_at') ? ['after:starts_at'] : []), $periodMonthRule],
+            'is_unlimited' => ['sometimes', 'boolean'],
+            'quota' => ['nullable', 'required_if:is_unlimited,0', 'integer', 'min:1', 'max:10000'],
+            'is_open' => ['required', 'boolean'],
+        ]);
         DB::transaction(function () use ($data): void {
             DB::table('public_proposal_periods')->insertOrIgnore(['month' => $data['month'], 'quota' => 3, 'is_open' => true, 'created_at' => now(), 'updated_at' => now()]);
             $period = PublicProposalPeriod::query()->where('month', $data['month'])->lockForUpdate()->firstOrFail();
-            if ((int) $data['quota'] < $period->proposals()->count()) {
+            $isUnlimited = (bool) ($data['is_unlimited'] ?? false);
+            if (! $isUnlimited && (int) $data['quota'] < $period->proposals()->count()) {
                 throw ValidationException::withMessages(['quota' => 'Kuota tidak boleh lebih kecil dari jumlah pengajuan yang sudah masuk.']);
             }
-            $period->update(['quota' => $data['quota'], 'is_open' => (bool) $data['is_open']]);
+            $period->update([
+                'starts_at' => filled($data['starts_at'] ?? null) ? Carbon::parse($data['starts_at']) : null,
+                'ends_at' => filled($data['ends_at'] ?? null) ? Carbon::parse($data['ends_at']) : null,
+                'is_unlimited' => $isUnlimited,
+                'quota' => $isUnlimited ? 0 : (int) $data['quota'],
+                'is_open' => (bool) $data['is_open'],
+            ]);
         });
 
-        return back()->with('success', 'Periode dan kuota pengajuan berhasil disimpan.');
+        return redirect()->route('admin.proposals.periods', [
+            'year' => substr($data['month'], 0, 4),
+            'month' => $data['month'],
+        ])->with('success', 'Periode dan kuota pengajuan berhasil disimpan.');
     }
 
     public function archive(Request $request, PublicProductProposal $proposal): RedirectResponse

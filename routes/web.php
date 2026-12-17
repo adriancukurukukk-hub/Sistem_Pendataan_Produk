@@ -32,33 +32,55 @@ Route::get('/', function (): View {
             'image_zoom',
         ]);
 
-    $currentProposalMonth = now()->format('Y-m');
+    $currentProposalNow = now();
+    $currentProposalMonth = $currentProposalNow->format('Y-m');
     $currentProposalPeriod = PublicProposalPeriod::query()
         ->withCount('proposals')
         ->where('month', $currentProposalMonth)
         ->first();
     $currentProposalQuota = $currentProposalPeriod?->quota ?? 3;
     $currentProposalCount = $currentProposalPeriod?->proposals_count ?? 0;
-    $isProposalPeriodOpen = $currentProposalPeriod?->is_open ?? true;
+    $isProposalPeriodOpen = $currentProposalPeriod?->is_open ?? false;
     $remainingProposalSlots = max(0, $currentProposalQuota - $currentProposalCount);
-    $canSubmitProposal = $isProposalPeriodOpen && $remainingProposalSlots > 0;
+    $isProposalPeriodUnlimited = $currentProposalPeriod?->is_unlimited ?? false;
+    $proposalPeriodState = match (true) {
+        $currentProposalPeriod === null => 'unconfigured',
+        ! $isProposalPeriodOpen => 'closed',
+        $currentProposalPeriod?->starts_at !== null && $currentProposalNow->lt($currentProposalPeriod->starts_at) => 'scheduled',
+        $currentProposalPeriod?->ends_at !== null && $currentProposalNow->gte($currentProposalPeriod->ends_at) => 'ended',
+        ! $isProposalPeriodUnlimited && $remainingProposalSlots === 0 => 'full',
+        default => 'open',
+    };
+    $canSubmitProposal = $proposalPeriodState === 'open';
     $nextOpenProposalPeriod = PublicProposalPeriod::query()
         ->where('month', '>', $currentProposalMonth)
         ->where('is_open', true)
-        ->where('quota', '>', 0)
         ->withCount('proposals')
         ->orderBy('month')
         ->get()
-        ->first(fn (PublicProposalPeriod $period): bool => $period->proposals_count < $period->quota);
+        ->first(fn (PublicProposalPeriod $period): bool =>
+            ($period->starts_at === null || $currentProposalNow->lt($period->starts_at))
+            && ($period->ends_at === null || $currentProposalNow->lt($period->ends_at))
+            && ($period->is_unlimited || $period->proposals_count < $period->quota)
+        );
+    $nextProposalPeriodMessage = $nextOpenProposalPeriod === null
+        ? 'Jadwal periode berikutnya belum tersedia. Silakan cek kembali nanti.'
+        : ($nextOpenProposalPeriod->starts_at !== null
+            ? 'Periode berikutnya dijadwalkan buka '.$nextOpenProposalPeriod->starts_at->locale('id')->translatedFormat('d F Y, H:i').'.'
+            : 'Periode berikutnya direncanakan pada '.\Illuminate\Support\Carbon::createFromFormat('!Y-m', $nextOpenProposalPeriod->month)->locale('id')->translatedFormat('F Y').'; waktu mulai belum ditentukan.');
 
     return view('public.landing', compact(
         'showcaseProducts',
         'currentProposalMonth',
+        'currentProposalPeriod',
         'currentProposalQuota',
         'currentProposalCount',
+        'isProposalPeriodUnlimited',
+        'proposalPeriodState',
         'remainingProposalSlots',
         'canSubmitProposal',
         'nextOpenProposalPeriod',
+        'nextProposalPeriodMessage',
     ));
 })->name('public.home');
 

@@ -76,7 +76,7 @@
     </a>
     <?php if(auth()->guard()->check()): ?>
     <?php if(auth()->user()->isAdministrator()): ?>
-    <a href="<?php echo e(route('admin.proposals.index')); ?>" class="<?php echo \Illuminate\Support\Arr::toCssClasses(['menu-submissions', 'active' => request()->routeIs('admin.proposals.*') || request()->routeIs('pages.product-submissions*', 'product-submissions.*')]); ?>" data-tooltip="Pengajuan Produk" <?php if(request()->routeIs('admin.proposals.*') || request()->routeIs('pages.product-submissions*', 'product-submissions.*')): ?> aria-current="page" <?php endif; ?>>
+    <a href="<?php echo e(route('admin.proposals.index')); ?>" class="<?php echo \Illuminate\Support\Arr::toCssClasses(['menu-submissions', 'active' => (request()->routeIs('admin.proposals.*') && !request()->routeIs('admin.proposals.periods')) || request()->routeIs('pages.product-submissions*', 'product-submissions.*')]); ?>" data-tooltip="Pengajuan Produk" <?php if((request()->routeIs('admin.proposals.*') && !request()->routeIs('admin.proposals.periods')) || request()->routeIs('pages.product-submissions*', 'product-submissions.*')): ?> aria-current="page" <?php endif; ?>>
       <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'inbox']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -98,6 +98,28 @@
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
 <?php endif; ?><span class="menu-text">Pengajuan Produk</span>
       <span class="menu-notification-count" data-pending-proposals-url="<?php echo e(route('admin.proposals.pending-count')); ?>" aria-label="<?php echo e($pendingProposalCount); ?> pengajuan belum diperiksa" <?php if($pendingProposalCount === 0): ?> hidden <?php endif; ?>><?php echo e($pendingProposalCount); ?></span>
+    </a>
+    <a href="<?php echo e(route('admin.proposals.periods')); ?>" class="<?php echo \Illuminate\Support\Arr::toCssClasses(['menu-periods', 'active' => request()->routeIs('admin.proposals.periods')]); ?>" data-tooltip="Periode dan Kuota" <?php if(request()->routeIs('admin.proposals.periods')): ?> aria-current="page" <?php endif; ?>>
+      <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'calendar']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('icon'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['name' => 'calendar']); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
+<?php $attributes = $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
+<?php unset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
+<?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
+<?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
+<?php endif; ?><span class="menu-text">Periode dan Kuota</span>
     </a>
     <?php $__env->startPush('scripts'); ?>
       <script>

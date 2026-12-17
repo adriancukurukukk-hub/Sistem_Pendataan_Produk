@@ -7,6 +7,7 @@ use App\Models\PublicProposalPeriod;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -252,6 +253,76 @@ class AdminPublicProposalManagementTest extends TestCase
         PublicProposalPeriod::query()->where('month', $month)->update(['quota' => 2, 'is_open' => false]);
         $this->post(route('public.proposals.store'), $payload)->assertSessionHasErrors('period');
         $this->assertDatabaseCount('public_product_proposals', 0);
+    }
+
+    public function test_admin_can_save_a_schedule_with_start_and_end_dates_in_the_selected_month(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $month = '2026-12';
+        $startsAt = now()->setDate(2026, 12, 17)->setTime(10, 0);
+        $endsAt = now()->setDate(2026, 12, 31)->setTime(10, 0);
+
+        $this->actingAs($admin)
+            ->put(route('admin.proposals.periods.save'), [
+                'month' => $month,
+                'starts_at' => $startsAt->format('Y-m-d\\TH:i'),
+                'ends_at' => $endsAt->format('Y-m-d\\TH:i'),
+                'is_unlimited' => 0,
+                'quota' => 10,
+                'is_open' => 1,
+            ])
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('public_proposal_periods', [
+            'month' => $month,
+            'quota' => 10,
+            'is_open' => true,
+            'is_unlimited' => false,
+        ]);
+    }
+
+    public function test_landing_page_opens_a_jakarta_schedule_when_its_start_time_has_passed(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-17 10:52:00', 'Asia/Jakarta'));
+
+        try {
+            PublicProposalPeriod::query()->create([
+                'month' => '2026-12',
+                'quota' => 3,
+                'is_open' => true,
+                'starts_at' => Carbon::parse('2026-12-17 10:00:00', 'Asia/Jakarta'),
+                'ends_at' => Carbon::parse('2026-12-31 10:00:00', 'Asia/Jakarta'),
+            ]);
+
+            $this->get(route('public.home'))
+                ->assertOk()
+                ->assertSee('PENGAJUAN DIBUKA')
+                ->assertSee('Pengajuan Desember 2026 sedang dibuka')
+                ->assertSee('i-calendar-check');
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_edit_period_link_loads_the_selected_period_into_the_schedule_form(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        PublicProposalPeriod::query()->create([
+            'month' => '2026-12',
+            'quota' => 5,
+            'is_open' => true,
+            'starts_at' => Carbon::parse('2026-12-17 10:00:00', 'Asia/Jakarta'),
+            'ends_at' => Carbon::parse('2026-12-31 10:00:00', 'Asia/Jakarta'),
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.proposals.periods', ['year' => 2026, 'month' => '2026-12']))
+            ->assertOk()
+            ->assertSee('value="2026-12"', false)
+            ->assertSee('value="2026-12-17T10:00"', false)
+            ->assertSee('value="2026-12-31T10:00"', false)
+            ->assertSee('value="5"', false)
+            ->assertSee('month=2026-12#schedule-form', false);
     }
 
     public function test_only_admin_can_open_the_management_pages_and_final_decisions_require_reasons(): void

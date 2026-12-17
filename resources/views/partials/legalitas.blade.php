@@ -74,6 +74,12 @@
         <input id="hakiNumber" name="haki_number" maxlength="255" placeholder="Masukkan nomor pendaftaran">
         <div class="hint">Wajib diisi jika status HAKI Terdaftar.</div>
       </div>
+      <div class="field">
+        <label for="hakiFile">Dokumen HAKI</label>
+        <input id="hakiFile" name="haki_file" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.webp">
+        <div class="hint" id="hakiDocumentCurrent" aria-live="polite">Belum ada dokumen HAKI.</div>
+        <div class="hint">Opsional. Pilih file untuk mengunggah atau mengganti dokumen saat ini. Maksimal 10 MB.</div>
+      </div>
     </div>
     <div class="modal-foot">
       <button class="btn btn-light" type="button" data-close>Batal</button>
@@ -152,6 +158,19 @@ function openForm(product){
   $('hakiStatus').value=product.haki_status||'Belum Diajukan';
   $('hakiType').value=product.haki_type||'';
   $('hakiNumber').value=product.haki_number||'';
+  const currentHakiDocument=product.documents?.haki;
+  const currentHakiDocumentMessage=$('hakiDocumentCurrent');
+  currentHakiDocumentMessage.replaceChildren();
+  if(currentHakiDocument?.download_url){
+    const link=document.createElement('a');
+    link.href=currentHakiDocument.download_url;
+    link.textContent=`Dokumen saat ini: ${currentHakiDocument.original_name}`;
+    link.target='_blank';
+    link.rel='noopener noreferrer';
+    currentHakiDocumentMessage.append(link);
+  }else{
+    currentHakiDocumentMessage.textContent='Belum ada dokumen HAKI.';
+  }
   dlg.showModal();
   $('hakiStatus').focus();
 }
@@ -169,16 +188,18 @@ document.querySelectorAll('[data-close]').forEach(button=>button.addEventListene
 form.addEventListener('submit',async event=>{
   event.preventDefault();
   clearErrors(form);
-  const body={
-    haki_status:$('hakiStatus').value,
-    haki_type:$('hakiType').value.trim()||null,
-    haki_number:$('hakiNumber').value.trim()||null
-  };
+  const body=new FormData();
+  body.append('haki_status',$('hakiStatus').value);
+  body.append('haki_type',$('hakiType').value.trim());
+  body.append('haki_number',$('hakiNumber').value.trim());
+  const hakiFile=$('hakiFile').files[0];
+  if(hakiFile)body.append('haki_file',hakiFile);
+  body.append('_method','PATCH');
   const button=$('saveLegality');
   button.disabled=true;
 
   try{
-    await api('/products/'+editingProductId,{method:'PATCH',body});
+    await api('/products/'+editingProductId,{method:'POST',body});
     dlg.close();
     toast('Legalitas produk diperbarui');
     await load();

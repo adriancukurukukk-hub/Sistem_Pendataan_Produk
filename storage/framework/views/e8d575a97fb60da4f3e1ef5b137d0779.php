@@ -912,6 +912,27 @@ html[data-theme="dark"] dialog .modal-head{background:#15263a}
 </style>
 
 <?php echo $__env->yieldPushContent('styles'); ?>
+<style>
+dialog,dialog.wide,dialog.image-editor-dialog,dialog.fw-expense-dialog{width:min(440px,calc(100vw - 28px));max-width:none;max-height:min(90dvh,760px);overflow:hidden;border:1px solid #dce5ef;border-radius:18px;background:#fff;box-shadow:0 24px 70px rgba(16,40,80,.24)}
+dialog form{min-height:0;max-height:min(90dvh,760px)}
+dialog .modal-head,dialog.fw-expense-dialog .fw-dialog-head{flex:none;background:linear-gradient(115deg,#123d61,#1d6696)!important;color:#fff;border-bottom:3px solid #ffd253}
+dialog .modal-head h3{color:#fff}
+dialog .modal-body{flex:1;min-height:0;overflow-y:auto}
+dialog .modal-body.form-grid{grid-template-columns:minmax(0,1fr)}
+dialog .modal-foot{flex:none;flex-wrap:wrap}
+dialog .component-item{grid-template-columns:minmax(0,1fr);min-width:0}
+dialog .component-item>.icon-btn{margin-top:0;justify-self:end}
+dialog .product-detail-body{max-height:calc(min(90dvh,760px) - 125px)}
+dialog.fw-expense-dialog[open]{display:flex;flex-direction:column}
+dialog.fw-expense-dialog .fw-dialog-head{flex:none}
+dialog.fw-expense-dialog .fw-form{flex:1;min-height:0;max-height:none;overflow:auto;grid-template-columns:minmax(0,1fr)}
+dialog.fw-expense-dialog .fw-expense-details{grid-template-columns:minmax(0,1fr)}
+dialog.fw-expense-dialog .fw-item-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+dialog.fw-expense-dialog .fw-item-row .fw-remove-item{grid-column:1/-1}
+dialog.fw-expense-dialog .fw-alert{flex:none;padding:0 20px 14px}
+.image-editor-body{min-width:0}
+.image-crop-canvas,.image-editor-zoom{width:min(320px,100%)}
+</style>
 </head>
 <body>
 

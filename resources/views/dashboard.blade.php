@@ -426,6 +426,7 @@ html[data-theme="dark"] .page-dashboard .dashboard-product-open { background: rg
       <a class="btn btn-yellow" href="{{ route('pages.products', ['add' => 1]) }}"><x-icon name="plus" /> Tambah produk</a>
       <a class="btn btn-ghost" href="{{ route('pages.products') }}">Lihat data produk <x-icon name="arrow-right" /></a>
       <a class="btn btn-ghost" href="{{ route('admin.proposals.index') }}">Kelola pengajuan <x-icon name="arrow-right" /></a>
+      <a class="btn btn-ghost" href="{{ route('admin.proposals.periods') }}">Atur jadwal pengajuan <x-icon name="arrow-right" /></a>
     </div>
     @endif
     @endauth

@@ -19,9 +19,12 @@
     </a>
     @auth
     @if(auth()->user()->isAdministrator())
-    <a href="{{ route('admin.proposals.index') }}" @class(['menu-submissions', 'active' => request()->routeIs('admin.proposals.*') || request()->routeIs('pages.product-submissions*', 'product-submissions.*')]) data-tooltip="Pengajuan Produk" @if(request()->routeIs('admin.proposals.*') || request()->routeIs('pages.product-submissions*', 'product-submissions.*')) aria-current="page" @endif>
+    <a href="{{ route('admin.proposals.index') }}" @class(['menu-submissions', 'active' => (request()->routeIs('admin.proposals.*') && !request()->routeIs('admin.proposals.periods')) || request()->routeIs('pages.product-submissions*', 'product-submissions.*')]) data-tooltip="Pengajuan Produk" @if((request()->routeIs('admin.proposals.*') && !request()->routeIs('admin.proposals.periods')) || request()->routeIs('pages.product-submissions*', 'product-submissions.*')) aria-current="page" @endif>
       <x-icon name="inbox" /><span class="menu-text">Pengajuan Produk</span>
       <span class="menu-notification-count" data-pending-proposals-url="{{ route('admin.proposals.pending-count') }}" aria-label="{{ $pendingProposalCount }} pengajuan belum diperiksa" @if($pendingProposalCount === 0) hidden @endif>{{ $pendingProposalCount }}</span>
+    </a>
+    <a href="{{ route('admin.proposals.periods') }}" @class(['menu-periods', 'active' => request()->routeIs('admin.proposals.periods')]) data-tooltip="Periode dan Kuota" @if(request()->routeIs('admin.proposals.periods')) aria-current="page" @endif>
+      <x-icon name="calendar" /><span class="menu-text">Periode dan Kuota</span>
     </a>
     @push('scripts')
       <script>

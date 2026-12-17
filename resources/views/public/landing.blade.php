@@ -12,6 +12,7 @@
   @include('public.landing-styles')
 </head>
 <body>
+  @include('partials.icons')
   <div class="landing-scroll-progress" aria-hidden="true"><span data-scroll-progress></span></div>
   <!-- Lapisan dekorasi kursor: tidak menerima pointer agar seluruh interaksi halaman tetap berjalan. -->
   <div class="cursor-spotlight" aria-hidden="true"></div>
@@ -119,20 +120,39 @@
       <div class="wrap application-layout">
         <div class="application-intro" data-reveal><span class="eyebrow">Terbuka untuk semua kalangan</span><h2>AJUKAN PRODUK<br><span>INOVASIMU SEKARANG</span></h2><p>Pelajar, mahasiswa, komunitas, dan masyarakat umum dapat mengajukan karya. Ceritakan identitas pengaju, ide produk, serta kebutuhan pengembangannya.</p>
           @php($currentProposalPeriodLabel = \Illuminate\Support\Carbon::createFromFormat('!Y-m', $currentProposalMonth)->locale('id')->translatedFormat('F Y'))
-          <div class="proposal-period-status {{ $canSubmitProposal ? 'is-open' : 'is-closed' }}" role="status">
-            @if($canSubmitProposal)
+          @php($proposalStatusPresentation = match ($proposalPeriodState) { 'open' => ['label' => 'PENGAJUAN DIBUKA', 'icon' => 'calendar-check'], 'scheduled' => ['label' => 'SEGERA DIBUKA', 'icon' => 'calendar-clock'], 'full' => ['label' => 'KUOTA PENUH', 'icon' => 'alert'], 'ended' => ['label' => 'PERIODE BERAKHIR', 'icon' => 'calendar-x'], 'closed' => ['label' => 'DITUTUP ADMIN', 'icon' => 'calendar-x'], default => ['label' => 'JADWAL BELUM ADA', 'icon' => 'calendar'] })
+          @php($proposalStatusRefreshAt = match ($proposalPeriodState) { 'scheduled' => $currentProposalPeriod?->starts_at, 'open' => $currentProposalPeriod?->ends_at, default => null })
+          <div class="proposal-period-status is-{{ $proposalPeriodState }}" role="status" aria-live="polite" data-refresh-at="{{ $proposalStatusRefreshAt?->toIso8601String() }}">
+            <span class="proposal-period-icon" aria-hidden="true"><x-icon :name="$proposalStatusPresentation['icon']" /></span>
+            <div class="proposal-period-copy">
+            <span class="proposal-period-label">{{ $proposalStatusPresentation['label'] }}</span>
+            @if($proposalPeriodState === 'open')
               <strong>Pengajuan {{ $currentProposalPeriodLabel }} sedang dibuka</strong>
-              <span>Tersisa {{ $remainingProposalSlots }} dari {{ $currentProposalQuota }} slot pengajuan periode ini.</span>
-            @else
-              <strong>{{ $isProposalPeriodOpen ? 'Kuota pengajuan periode ini telah penuh' : 'Periode pengajuan sedang ditutup' }}</strong>
-              <span>
-                @if($nextOpenProposalPeriod)
-                  Periode berikutnya dijadwalkan buka {{ \Illuminate\Support\Carbon::createFromFormat('!Y-m', $nextOpenProposalPeriod->month)->locale('id')->translatedFormat('F Y') }}.
+              <span class="proposal-period-detail">
+                @if($isProposalPeriodUnlimited)
+                  Jumlah pengajuan tidak dibatasi.
                 @else
-                  Jadwal periode berikutnya belum tersedia. Silakan cek kembali nanti.
+                  Tersisa {{ $remainingProposalSlots }} dari {{ $currentProposalQuota }} slot pengajuan periode ini.
                 @endif
+                @if($currentProposalPeriod?->ends_at) Batas akhir pengajuan {{ $currentProposalPeriod->ends_at->locale('id')->translatedFormat('d F Y, H:i') }}. @endif
               </span>
+            @elseif($proposalPeriodState === 'unconfigured')
+              <strong>Jadwal pengajuan {{ $currentProposalPeriodLabel }} belum tersedia</strong>
+              <span class="proposal-period-detail">{{ $nextProposalPeriodMessage }}</span>
+            @elseif($proposalPeriodState === 'scheduled')
+              <strong>Pengajuan {{ $currentProposalPeriodLabel }} belum dibuka</strong>
+              <span class="proposal-period-detail">Pengajuan mulai {{ $currentProposalPeriod->starts_at->locale('id')->translatedFormat('d F Y, H:i') }}.</span>
+            @elseif($proposalPeriodState === 'ended')
+              <strong>Periode pengajuan {{ $currentProposalPeriodLabel }} telah berakhir</strong>
+              <span class="proposal-period-detail">Batas akhir {{ $currentProposalPeriod->ends_at->locale('id')->translatedFormat('d F Y, H:i') }}. {{ $nextProposalPeriodMessage }}</span>
+            @elseif($proposalPeriodState === 'full')
+              <strong>Kuota pengajuan periode ini telah penuh</strong>
+              <span class="proposal-period-detail">{{ $nextProposalPeriodMessage }}</span>
+            @else
+              <strong>Periode pengajuan sedang ditutup oleh administrator</strong>
+              <span class="proposal-period-detail">{{ $nextProposalPeriodMessage }}</span>
             @endif
+            </div>
           </div>
         </div>
         <div class="application-card" data-reveal>
@@ -801,6 +821,22 @@
 
         publicProposalForm.addEventListener('submit', () => document.body.classList.add('is-loading'));
       }
+    })();
+  </script>
+  <script>
+    (() => {
+      const status = document.querySelector('.proposal-period-status[data-refresh-at]');
+      if (!status?.dataset.refreshAt) return;
+
+      const refreshAt = Date.parse(status.dataset.refreshAt);
+      if (!Number.isFinite(refreshAt)) return;
+
+      const refreshPage = () => window.location.reload();
+      const delay = refreshAt - Date.now();
+      window.setTimeout(refreshPage, delay > 0 ? delay + 1000 : 30000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && refreshAt <= Date.now()) refreshPage();
+      });
     })();
   </script>
 </body>
