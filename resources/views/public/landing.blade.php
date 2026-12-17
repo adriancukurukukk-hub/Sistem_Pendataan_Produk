@@ -70,7 +70,7 @@
           @forelse($showcaseProducts as $index => $product)
           <article class="showcase-card" data-reveal>
             <div class="showcase-heading"><span>{{ str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) }} / {{ $product->technology_category ?: 'INOVASI UCIC' }}</span></div>
-            <h3>{{ $product->name }}</h3>
+            <h3><a class="showcase-detail-link" href="{{ route('public.products.show', $product) }}">{{ $product->name }}</a></h3>
             <div class="showcase-photo">
               @if($product->image_path)
                 <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($product->image_path) }}" alt="{{ $product->name }}" loading="{{ $index < 3 ? 'eager' : 'lazy' }}" draggable="false" style="object-position: {{ $product->image_position_x ?? 50 }}% {{ $product->image_position_y ?? 50 }}%">
@@ -80,9 +80,10 @@
             </div>
             <p>{{ $product->description ?: ($product->main_function ?: 'Deskripsi produk akan segera diperbarui.') }}</p>
             <div class="showcase-tags"><span>{{ $product->technology_category ?: 'Produk inovasi' }}</span><span>UCIC AI Center</span></div>
+            <a class="showcase-detail-action" href="{{ route('public.products.show', $product) }}">Lihat detail produk <span aria-hidden="true">&rarr;</span></a>
           </article>
           @empty
-            <p class="showcase-empty">Produk inovasi akan tampil di sini setelah ditambahkan ke pendataan produk.</p>
+            <div class="showcase-empty"><p>Produk inovasi akan tampil di sini setelah ditambahkan ke pendataan produk.</p><a class="button button-blue" href="#pengajuan">Ajukan ide produk pertama</a></div>
           @endforelse
         </div>
         <div class="showcase-controls" aria-label="Kontrol galeri produk">
@@ -116,10 +117,27 @@
 
     <section class="section application-section" id="pengajuan">
       <div class="wrap application-layout">
-        <div class="application-intro" data-reveal><span class="eyebrow">Terbuka untuk semua kalangan</span><h2>AJUKAN PRODUK<br><span>INOVASIMU SEKARANG</span></h2><p>Pelajar, mahasiswa, komunitas, dan masyarakat umum dapat mengajukan karya. Ceritakan identitas pengaju, ide produk, serta kebutuhan pengembangannya.</p></div>
+        <div class="application-intro" data-reveal><span class="eyebrow">Terbuka untuk semua kalangan</span><h2>AJUKAN PRODUK<br><span>INOVASIMU SEKARANG</span></h2><p>Pelajar, mahasiswa, komunitas, dan masyarakat umum dapat mengajukan karya. Ceritakan identitas pengaju, ide produk, serta kebutuhan pengembangannya.</p>
+          @php($currentProposalPeriodLabel = \Illuminate\Support\Carbon::createFromFormat('!Y-m', $currentProposalMonth)->locale('id')->translatedFormat('F Y'))
+          <div class="proposal-period-status {{ $canSubmitProposal ? 'is-open' : 'is-closed' }}" role="status">
+            @if($canSubmitProposal)
+              <strong>Pengajuan {{ $currentProposalPeriodLabel }} sedang dibuka</strong>
+              <span>Tersisa {{ $remainingProposalSlots }} dari {{ $currentProposalQuota }} slot pengajuan periode ini.</span>
+            @else
+              <strong>{{ $isProposalPeriodOpen ? 'Kuota pengajuan periode ini telah penuh' : 'Periode pengajuan sedang ditutup' }}</strong>
+              <span>
+                @if($nextOpenProposalPeriod)
+                  Periode berikutnya dijadwalkan buka {{ \Illuminate\Support\Carbon::createFromFormat('!Y-m', $nextOpenProposalPeriod->month)->locale('id')->translatedFormat('F Y') }}.
+                @else
+                  Jadwal periode berikutnya belum tersedia. Silakan cek kembali nanti.
+                @endif
+              </span>
+            @endif
+          </div>
+        </div>
         <div class="application-card" data-reveal>
           @if(session('success'))<div class="success proposal-success" role="status"><span>✓</span><div><b>Pengajuan terkirim</b><br>{{ session('success') }}</div></div>@endif
-          @if($errors->any())<div class="form-alert" role="alert"><b>Formulir belum lengkap.</b> Periksa isian yang ditandai di bawah ini.</div>@endif
+          @if($errors->has('period'))<div class="form-alert" role="alert"><b>Pengajuan belum dapat dikirim.</b> {{ $errors->first('period') }}</div>@elseif($errors->any())<div class="form-alert" role="alert"><b>Formulir belum lengkap.</b> Periksa isian yang ditandai di bawah ini.</div>@endif
           <form method="POST" action="{{ route('public.proposals.store') }}" enctype="multipart/form-data" id="publicProposalForm" class="proposal-form" novalidate>
             @csrf
             <div class="proposal-wizard" aria-label="Kemajuan formulir pengajuan">
@@ -205,6 +223,7 @@
         const cards = [...track.querySelectorAll('.showcase-card')];
         const progress = showcaseCarousel.querySelector('[data-showcase-progress]');
         const counter = showcaseCarousel.querySelector('[data-showcase-counter]');
+        if (cards.length === 0) showcaseCarousel.querySelector('.showcase-controls')?.setAttribute('hidden', '');
         let activePage = 0;
         let pageCount = 1;
         let activeProductCard = null;

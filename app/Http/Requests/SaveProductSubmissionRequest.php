@@ -67,8 +67,8 @@ class SaveProductSubmissionRequest extends FormRequest
             'source_links.*' => ['required', 'url:http,https', 'max:2048', 'distinct'],
             'demo_links' => ['nullable', 'array', 'list', 'max:50'],
             'demo_links.*' => ['required', 'url:http,https', 'max:2048', 'distinct'],
-            'manual_book' => ['nullable', 'file', 'max:10240'],
-            'haki_file' => ['nullable', 'file', 'max:10240'],
+            'manual_book' => ['nullable', 'file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,jpg,jpeg,png,webp', 'max:10240'],
+            'haki_file' => ['nullable', 'file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,jpg,jpeg,png,webp', 'max:10240'],
         ];
     }
 }

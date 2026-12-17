@@ -53,12 +53,15 @@
   .showcase-card-blue{background:#f5f9ff}
   .showcase-heading{display:flex;justify-content:space-between;align-items:center;color:#526b87;font-size:10px;font-weight:800;letter-spacing:.09em}
   .showcase-card h3{margin:14px 0 15px;text-align:center;color:var(--navy);font-size:22px;line-height:1.2;letter-spacing:-.035em}
+  .showcase-detail-link{color:inherit;text-decoration:none}.showcase-detail-link:hover{text-decoration:underline;text-decoration-color:var(--blue);text-underline-offset:4px}
+  .showcase-detail-action{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid #e9eef4;color:var(--blue);font-size:12px;font-weight:800;text-decoration:none}.showcase-detail-action:hover{text-decoration:underline;text-underline-offset:3px}
   .showcase-photo{aspect-ratio:4/3;min-height:205px;display:grid;place-items:center;overflow:hidden;border-radius:15px;background:#edf2f6}
   .showcase-photo img{display:block;width:100%;height:100%;object-fit:contain!important;object-position:center;background:#edf2f6}
   .showcase-card p{min-height:100px;margin:18px 0 15px;color:#3f536c;font-size:14px;line-height:1.75}
   .showcase-tags{display:flex;gap:7px;flex-wrap:wrap;margin-top:auto;padding-top:14px;border-top:1px solid #e9eef4}
   .showcase-tags span{padding:7px 10px;border-radius:999px;background:#eaf1f8;color:#244d78;font-size:11px;font-weight:700}
   .showcase-controls{display:flex;align-items:center;justify-content:space-between;gap:16px;width:min(100%,560px);margin:28px auto 0;padding:9px 10px 9px 14px;border:1px solid #d9e5f1;border-radius:999px;background:#fff;box-shadow:0 12px 28px #163b5b0c}
+  .showcase-controls[hidden]{display:none}
   .showcase-control{display:flex;align-items:center;justify-content:center;gap:10px;min-height:42px;padding:0 16px;border:1px solid #dce6f0;border-radius:999px;background:#f7faff;color:#254a70;font:700 12px "Manrope",sans-serif;cursor:pointer;transition:transform .2s ease,background .2s ease,color .2s ease,border-color .2s ease}
   .showcase-control:hover{transform:translateY(-1px);border-color:#e6b927;background:#fff8df;color:#17385c}.showcase-control span[aria-hidden="true"]{font-size:17px;line-height:1}
   .showcase-control-previous{width:42px;padding:0;flex:none}.showcase-progress{display:flex;align-items:center;justify-content:center;gap:5px;flex:1;min-width:60px}
@@ -323,7 +326,8 @@
   .showcase-photo{position:relative;overflow:hidden;box-shadow:0 12px 24px #18354e12}
   .showcase-photo img{transition:transform .7s cubic-bezier(.16,1,.3,1),filter .7s ease}
   .showcase-photo-placeholder{display:grid;width:100%;height:100%;place-items:center;background:radial-gradient(circle at 50% 38%,#ffffffb8,transparent 25%),linear-gradient(145deg,#dceaf1,#edf2ec 58%,#f9e9bb);color:#1b5687;font:800 clamp(32px,5vw,58px)/1 "Sora","Manrope",sans-serif;letter-spacing:-.08em}
-  .showcase-empty{grid-column:1/-1;padding:35px;border:1px dashed #b7cad9;border-radius:16px;background:#ffffffa6;color:#526b87;text-align:center}
+  .showcase-empty{grid-column:1/-1;display:grid;justify-items:center;gap:12px;padding:35px;border:1px dashed #b7cad9;border-radius:16px;background:#ffffffa6;color:#526b87;text-align:center}.showcase-empty p{margin:0;line-height:1.7}
+  .proposal-period-status{display:grid;gap:6px;margin-top:25px;padding:16px 17px;border:1px solid #b7dec9;border-radius:13px;background:#eff9f2;color:#245d3b;font-size:12px;line-height:1.6}.proposal-period-status strong{font-size:13px}.proposal-period-status span{color:#4c6c59}.proposal-period-status.is-closed{border-color:#f0d2a8;background:#fff8eb;color:#80551b}.proposal-period-status.is-closed span{color:#806d50}
   .showcase-card:hover .showcase-photo img{transform:scale(1.035);filter:saturate(1.04)}
   .showcase-card p{min-height:104px;margin:17px 2px;color:#304a64;font-size:14px;line-height:1.9;letter-spacing:.005em}
   .showcase-tags{padding-top:13px}

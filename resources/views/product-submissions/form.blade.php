@@ -32,7 +32,7 @@
     <label class="field">Nomor HAKI<input name="haki_number" maxlength="255" value="{{ old('haki_number', $submission->haki_number) }}"></label>
     <label class="field">Sumber Pendanaan<select name="funding_source"><option value="">-</option>@foreach(Product::FUNDING_SOURCES as $value)<option @selected(old('funding_source', $submission->funding_source) === $value)>{{ $value }}</option>@endforeach</select></label>
     <label class="field">Kepemilikan Aset<select name="asset_ownership"><option value="">-</option>@foreach(Product::ASSET_OWNERSHIPS as $value)<option @selected(old('asset_ownership', $submission->asset_ownership) === $value)>{{ $value }}</option>@endforeach</select></label>
-    <label class="field">Dokumen HAKI<input type="file" name="haki_file"><small>Opsional, semua format, maksimal 10 MB. @if($submission->haki_file_name)File saat ini: {{ $submission->haki_file_name }}@endif</small></label>
+    <label class="field">Dokumen HAKI<input type="file" name="haki_file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.webp"><small>Opsional. PDF, dokumen Office, atau gambar; maksimal 10 MB. @if($submission->haki_file_name)File saat ini: {{ $submission->haki_file_name }}@endif</small></label>
   </div></fieldset>
   <fieldset><legend>Dokumentasi Teknis</legend><div class="submission-grid">
     <label class="field full">Cara Kerja Produk<textarea name="how_it_works" maxlength="20000">{{ old('how_it_works', $submission->how_it_works) }}</textarea></label>
@@ -44,7 +44,7 @@
   <fieldset><legend>Tautan dan Dokumen</legend><div class="submission-grid">
     <label class="field">Tautan Sumber<textarea data-links="source" placeholder="Satu URL per baris">{{ implode("\n", old('source_links', $submission->source_links ?? [])) }}</textarea></label>
     <label class="field">Tautan Demo<textarea data-links="demo" placeholder="Satu URL per baris">{{ implode("\n", old('demo_links', $submission->demo_links ?? [])) }}</textarea></label>
-    <label class="field">Manual Book<input type="file" name="manual_book"><small>Opsional, semua format, maksimal 10 MB. @if($submission->manual_book_name)File saat ini: {{ $submission->manual_book_name }}@endif</small></label>
+    <label class="field">Manual Book<input type="file" name="manual_book" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.webp"><small>Opsional. PDF, dokumen Office, atau gambar; maksimal 10 MB. @if($submission->manual_book_name)File saat ini: {{ $submission->manual_book_name }}@endif</small></label>
   </div></fieldset>
   @foreach(['tech_stack','hardware_components','team_members','source_links','demo_links'] as $field)<input type="hidden" name="_{{ $field }}_json" id="submissionJson{{ ucfirst($field) }}">@endforeach
   <div class="submission-form-actions"><a class="btn btn-light" href="{{ route('pages.product-submissions') }}">Batal</a><button class="btn btn-primary" type="submit">{{ $editing ? 'Kirim Ulang Pengajuan' : 'Tinjau & Kirim Pengajuan' }}</button></div>

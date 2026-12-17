@@ -11,6 +11,7 @@ use App\Http\Controllers\ProductActivityController;
 use App\Http\Controllers\ProductSubmissionController;
 use App\Http\Controllers\PublicProductProposalController;
 use App\Models\Product;
+use App\Models\PublicProposalPeriod;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Route;
 
@@ -31,7 +32,34 @@ Route::get('/', function (): View {
             'image_zoom',
         ]);
 
-    return view('public.landing', compact('showcaseProducts'));
+    $currentProposalMonth = now()->format('Y-m');
+    $currentProposalPeriod = PublicProposalPeriod::query()
+        ->withCount('proposals')
+        ->where('month', $currentProposalMonth)
+        ->first();
+    $currentProposalQuota = $currentProposalPeriod?->quota ?? 3;
+    $currentProposalCount = $currentProposalPeriod?->proposals_count ?? 0;
+    $isProposalPeriodOpen = $currentProposalPeriod?->is_open ?? true;
+    $remainingProposalSlots = max(0, $currentProposalQuota - $currentProposalCount);
+    $canSubmitProposal = $isProposalPeriodOpen && $remainingProposalSlots > 0;
+    $nextOpenProposalPeriod = PublicProposalPeriod::query()
+        ->where('month', '>', $currentProposalMonth)
+        ->where('is_open', true)
+        ->where('quota', '>', 0)
+        ->withCount('proposals')
+        ->orderBy('month')
+        ->get()
+        ->first(fn (PublicProposalPeriod $period): bool => $period->proposals_count < $period->quota);
+
+    return view('public.landing', compact(
+        'showcaseProducts',
+        'currentProposalMonth',
+        'currentProposalQuota',
+        'currentProposalCount',
+        'remainingProposalSlots',
+        'canSubmitProposal',
+        'nextOpenProposalPeriod',
+    ));
 })->name('public.home');
 
 Route::redirect('/login', '/admin/login')->name('login');

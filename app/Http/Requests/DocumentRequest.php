@@ -13,6 +13,6 @@ class DocumentRequest extends FormRequest
 
     public static function fileRules(string ...$presence): array
     {
-        return [...$presence, 'required', 'file', 'max:10240'];
+        return [...$presence, 'required', 'file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,jpg,jpeg,png,webp', 'max:10240'];
     }
 }

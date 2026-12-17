@@ -81,8 +81,8 @@
       <div class="field full"><label>Tim produk</label><div id="productTeam"></div><button class="btn btn-light" id="addProductMember" type="button"><x-icon name="plus" /> Tambah anggota</button></div>
       <div class="field"><label for="fSourceLinks">Tautan sumber</label><textarea id="fSourceLinks" maxlength="20000" placeholder="https://..."></textarea><div class="hint">Satu URL per baris.</div></div>
       <div class="field"><label for="fDemoLinks">Tautan demo</label><textarea id="fDemoLinks" maxlength="20000" placeholder="https://..."></textarea><div class="hint">Satu URL per baris.</div></div>
-      <div class="field"><label for="fManualBook">Manual book</label><input id="fManualBook" name="manual_book_file" type="file"><div class="hint" id="manualBookHint">Opsional. Semua format file, maksimal 10 MB.</div></div>
-      <div class="field"><label for="fHakiFile">Dokumen HAKI</label><input id="fHakiFile" name="haki_file" type="file"><div class="hint" id="hakiFileHint">Opsional. Semua format file, maksimal 10 MB.</div></div>
+      <div class="field"><label for="fManualBook">Manual book</label><input id="fManualBook" name="manual_book_file" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.webp"><div class="hint" id="manualBookHint">Opsional. PDF, dokumen Office, atau gambar; maksimal 10 MB.</div></div>
+      <div class="field"><label for="fHakiFile">Dokumen HAKI</label><input id="fHakiFile" name="haki_file" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.webp"><div class="hint" id="hakiFileHint">Opsional. PDF, dokumen Office, atau gambar; maksimal 10 MB.</div></div>
       <div class="field full"><div id="currentDocuments" class="current-image" hidden></div></div>
     </div>
     <div class="modal-foot">
@@ -396,8 +396,8 @@ function openForm(p){
   const availableDocuments=Object.entries(documents);
   $('currentDocuments').hidden=availableDocuments.length===0;
   $('currentDocuments').innerHTML=availableDocuments.map(([kind,document])=>`<a href="${esc(document.download_url)}">${esc(kind==='manual-book'?'Manual book':'Dokumen HAKI')}: ${esc(document.original_name)}</a>`).join('<br>');
-  $('manualBookHint').textContent=documents['manual-book']?'Manual book tersedia. Unggah file baru jika ingin menggantinya. Semua format file, maksimal 10 MB.':'Opsional. Semua format file, maksimal 10 MB.';
-  $('hakiFileHint').textContent=documents.haki?'Dokumen HAKI tersedia. Unggah file baru jika ingin menggantinya. Semua format file, maksimal 10 MB.':'Opsional. Semua format file, maksimal 10 MB.';
+  $('manualBookHint').textContent=documents['manual-book']?'Manual book tersedia. Unggah file baru jika ingin menggantinya. PDF, dokumen Office, atau gambar; maksimal 10 MB.':'Opsional. PDF, dokumen Office, atau gambar; maksimal 10 MB.';
+  $('hakiFileHint').textContent=documents.haki?'Dokumen HAKI tersedia. Unggah file baru jika ingin menggantinya. PDF, dokumen Office, atau gambar; maksimal 10 MB.':'Opsional. PDF, dokumen Office, atau gambar; maksimal 10 MB.';
   dlg.showModal();$('fName').focus();
 }
 
